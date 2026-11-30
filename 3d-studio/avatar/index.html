@@ -3,47 +3,48 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#f8e7d6">
+<meta name="theme-color" content="#f6e9dc">
 <title>صنّع شكلك</title>
 <style>
   [hidden]{display:none!important}
   *{box-sizing:border-box}
   html,body{height:100%;margin:0}
-  body{background:radial-gradient(120% 80% at 50% 0%,#fff6ec 0%,#f8e4d1 55%,#f1d3b8 100%);color:#3b2a1f;font-family:system-ui,Tahoma,"Segoe UI",sans-serif;overflow:hidden}
+  body{background:#f6e9dc;color:#3b2a1f;font-family:system-ui,Tahoma,"Segoe UI",sans-serif;overflow:hidden}
   .screen{position:fixed;inset:0;display:flex;flex-direction:column}
 
   /* Screen 1: picker */
   #pick{align-items:center;justify-content:center;padding:24px 16px;gap:18px;text-align:center}
-  #pick h1{font-size:clamp(1.6rem,6vw,2.2rem);margin:0;font-weight:700;letter-spacing:-.01em}
+  #pick h1{font-size:clamp(1.6rem,6vw,2.2rem);margin:0;font-weight:700}
   #pick p{margin:0;color:#8a6a55}
   .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:min(640px,100%)}
-  .card{background:rgba(255,255,255,.72);border:1px solid rgba(217,119,87,.18);border-radius:28px;padding:18px 8px 16px;cursor:pointer;box-shadow:0 14px 30px -12px rgba(146,72,40,.35);display:flex;flex-direction:column;align-items:center;gap:8px;font:inherit;color:inherit;min-height:44px;transition:transform .2s,box-shadow .2s;backdrop-filter:blur(6px)}
+  .card{background:#fffaf4;border:none;border-radius:22%;aspect-ratio:1/1.05;padding:12px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font:inherit;color:inherit;min-height:44px;transition:transform .2s}
   .card:hover{transform:translateY(-3px)}
-  .card:active{transform:translateY(1px)}
-  .card .emo{font-size:clamp(2.4rem,9vw,3.4rem);line-height:1}
+  .card:active{transform:scale(.98)}
+  .card .emo{font-size:clamp(2.2rem,8vw,3rem);line-height:1}
   .card b{font-size:1rem}
-  .card small{color:#8a6a55;font-size:.78rem}
+  .card small{color:#8a6a55;font-size:.76rem}
   .card:focus-visible{outline:3px solid #d97757;outline-offset:3px}
 
   /* Screen 2: editor */
   #editor{display:flex;flex-direction:column}
   .top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px}
   .top h2{font-size:1.05rem;margin:0;font-weight:700}
-  .pill{font:inherit;font-weight:600;border:1px solid rgba(217,119,87,.25);border-radius:999px;padding:10px 18px;min-height:44px;cursor:pointer;background:rgba(255,255,255,.8);color:#3b2a1f}
-  .pill.primary{background:#d97757;border-color:#d97757;color:#fff;box-shadow:0 8px 18px -8px rgba(217,119,87,.8)}
+  .pill{font:inherit;font-weight:600;border:none;border-radius:999px;padding:10px 18px;min-height:44px;cursor:pointer;background:#fffaf4;color:#3b2a1f}
+  .pill.primary{background:#d97757;color:#fff}
   .pill:active{transform:scale(.97)}
   #stage{flex:0 0 46%;min-height:220px;position:relative}
+  .tile{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);height:86%;aspect-ratio:1/1;max-width:92%;border-radius:22%;background:#e9b99a}
   #avatar{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
   .tip{position:absolute;bottom:6px;inset-inline:0;text-align:center;font-size:.78rem;color:#9a7b66;pointer-events:none}
-  .panel{flex:1;overflow:auto;background:rgba(255,255,255,.78);border-radius:32px 32px 0 0;padding:18px 16px 40px;box-shadow:0 -10px 30px -12px rgba(146,72,40,.25);backdrop-filter:blur(10px)}
+  .panel{flex:1;overflow:auto;background:#fffaf4;border-radius:32px 32px 0 0;padding:18px 16px 40px}
   .sec{margin-bottom:20px}
   .sec h3{font-size:.92rem;margin:0 0 10px;font-weight:600;color:#6b4d3a}
   .chips{display:flex;flex-wrap:wrap;gap:8px}
-  .chip{font:inherit;font-size:.9rem;border:1px solid rgba(217,119,87,.25);background:#fffaf5;border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;color:#3b2a1f}
-  .chip[aria-pressed="true"]{background:#d97757;border-color:#d97757;color:#fff}
+  .chip{font:inherit;font-size:.9rem;border:none;background:#f3e6d8;border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;color:#3b2a1f}
+  .chip[aria-pressed="true"]{background:#d97757;color:#fff}
   .swatches{display:flex;flex-wrap:wrap;gap:10px}
-  .sw{width:40px;height:40px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px rgba(146,72,40,.2),0 4px 10px -4px rgba(146,72,40,.4);cursor:pointer;padding:0;min-width:40px}
-  .sw[aria-pressed="true"]{box-shadow:0 0 0 2px #d97757}
+  .sw{width:40px;height:40px;border-radius:30%;border:none;cursor:pointer;padding:0;min-width:40px}
+  .sw[aria-pressed="true"]{outline:3px solid #3b2a1f;outline-offset:2px}
   .slider{display:grid;grid-template-columns:1fr 2fr;align-items:center;gap:10px;margin-bottom:10px;font-size:.9rem;color:#6b4d3a}
   .slider input{width:100%;accent-color:#d97757}
   .toggle{display:flex;align-items:center;gap:10px;font-size:.9rem;margin-bottom:10px;color:#6b4d3a}
@@ -54,7 +55,7 @@
   @media (min-width:820px){
     #editor{flex-direction:row}
     #stage{flex:1 1 55%;min-height:0}
-    .panel{flex:0 0 340px;border-radius:0;border-inline-start:1px solid rgba(217,119,87,.15);box-shadow:none}
+    .panel{flex:0 0 340px;border-radius:0}
   }
 </style>
 <script type="importmap">
@@ -72,9 +73,9 @@
   <h1 id="pickTitle">اختار شكلك</h1>
   <p>بعدها تقدر تغيّر أي ملامح تحبها</p>
   <div class="cards">
-    <button class="card" data-gender="male"><span class="emo">👦</span><b>ولد</b><small>شعر قصير وأكتاف عريضة</small></button>
-    <button class="card" data-gender="female"><span class="emo">👧</span><b>بنت</b><small>شعر طويل ولمسة ورد</small></button>
-    <button class="card" data-gender="other"><span class="emo">🧑</span><b>أخرى</b><small>شكل محايد ومختلف</small></button>
+    <button class="card" data-gender="male"><span class="emo">👦</span><b>ولد</b><small>شعر قصير</small></button>
+    <button class="card" data-gender="female"><span class="emo">👧</span><b>بنت</b><small>شعر طويل</small></button>
+    <button class="card" data-gender="other"><span class="emo">🧑</span><b>أخرى</b><small>شكل محايد</small></button>
   </div>
 </section>
 
@@ -85,6 +86,7 @@
     <button class="pill primary" id="done">تم</button>
   </div>
   <div id="stage">
+    <div class="tile" aria-hidden="true"></div>
     <canvas id="avatar" aria-label="أفاتار ثلاثي الأبعاد"></canvas>
     <div class="tip">اسحب لتدوير الشكل</div>
   </div>
@@ -110,10 +112,10 @@
 
 <script type="module">
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-/* ---------- Options (warm, earthy palette) ---------- */
-const SKINS = ['#ffe3cc', '#f6c9a6', '#e3a980', '#c88a62', '#9a6242', '#6e4530'];
+/* ---------- Options: flat, warm, Claude-like palette ---------- */
+const SKINS = ['#fbe3cf', '#f2c6a3', '#e0a47c', '#c0825a', '#8f5c3d', '#5e3b29'];
 const HAIR_COLORS = ['#2b1d14', '#5a3825', '#b5703e', '#e3b75e', '#2f2f3d', '#b4553a'];
 const OUTFITS = ['#d97757', '#e9a77c', '#8fa98d', '#6f8fb8', '#b99ad0', '#3f3a36'];
 const LIPS = ['#b5554a', '#d9776b', '#c8546a', '#8a4b3c'];
@@ -131,196 +133,128 @@ const SLIDERS = [
   { key: 'eyeSpacing', label: 'المسافة بين العينين', min: 0.22, max: 0.42, step: 0.01 },
   { key: 'browTilt', label: 'ميلان الحاجب', min: -0.1, max: 0.6, step: 0.01 },
   { key: 'browThick', label: 'سمك الحاجب', min: 0.5, max: 2, step: 0.01 },
-  { key: 'noseSize', label: 'حجم الأنف', min: 0.5, max: 1.5, step: 0.01 },
   { key: 'mouthW', label: 'عرض الفم', min: 0.5, max: 1.5, step: 0.01 },
   { key: 'smile', label: 'قوة الابتسامة', min: 0.3, max: 1.3, step: 0.01 },
   { key: 'bodyW', label: 'عرض الكتفين', min: 0.9, max: 1.5, step: 0.01 },
 ];
 
 const PRESETS = {
-  male:   { hair: 'spiky', hairColor: '#2b1d14', outfit: '#6f8fb8', skin: '#f6c9a6', headW: 1.0, headH: 1.02, bodyW: 1.3, eyeSize: 0.4, eyeSpacing: 0.32, browTilt: 0.3, browThick: 1.4, noseSize: 1.1, mouthW: 0.9, smile: 0.8, blush: false, lashes: false, lip: '#b5554a' },
-  female: { hair: 'long',  hairColor: '#5a3825', outfit: '#d97757', skin: '#ffe3cc', headW: 0.95, headH: 1.05, bodyW: 1.05, eyeSize: 0.6, eyeSpacing: 0.3, browTilt: 0.15, browThick: 0.8, noseSize: 0.8, mouthW: 1.0, smile: 0.9, blush: true, lashes: true, lip: '#d9776b' },
-  other:  { hair: 'bun',   hairColor: '#2f2f3d', outfit: '#8fa98d', skin: '#e3a980', headW: 1.0, headH: 1.0, bodyW: 1.2, eyeSize: 0.5, eyeSpacing: 0.31, browTilt: 0.2, browThick: 1.0, noseSize: 0.9, mouthW: 0.9, smile: 0.85, blush: true, lashes: false, lip: '#c8546a' },
+  male:   { hair: 'spiky', hairColor: '#2b1d14', outfit: '#6f8fb8', skin: '#f2c6a3', headW: 1.0, headH: 1.0, bodyW: 1.2, eyeSize: 0.4, eyeSpacing: 0.3, browTilt: 0.3, browThick: 1.3, mouthW: 0.9, smile: 0.8, blush: false, lashes: false, lip: '#b5554a' },
+  female: { hair: 'long',  hairColor: '#5a3825', outfit: '#d97757', skin: '#fbe3cf', headW: 0.95, headH: 1.02, bodyW: 1.0, eyeSize: 0.6, eyeSpacing: 0.29, browTilt: 0.15, browThick: 0.8, mouthW: 1.0, smile: 0.9, blush: true, lashes: true, lip: '#d9776b' },
+  other:  { hair: 'bun',   hairColor: '#2f2f3d', outfit: '#8fa98d', skin: '#e0a47c', headW: 1.0, headH: 1.0, bodyW: 1.1, eyeSize: 0.5, eyeSpacing: 0.3, browTilt: 0.2, browThick: 1.0, mouthW: 0.9, smile: 0.85, blush: true, lashes: false, lip: '#c8546a' },
 };
 
 let state = null;
 
-/* ---------- Renderer, soft lighting ---------- */
+/* ---------- Renderer: flat, even light ---------- */
 const canvas = document.getElementById('avatar');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.0;
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.setClearColor(0x000000, 0);
 
 const scene = new THREE.Scene();
-const pmrem = new THREE.PMREMGenerator(renderer);
-const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environment = envTex;
-
 const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
-camera.position.set(0, 1.9, 7.4);
-camera.lookAt(0, 1.5, 0);
+camera.position.set(0, 0.6, 9);
+camera.lookAt(0, 0.2, 0);
 
-scene.add(new THREE.HemisphereLight(0xfff4e6, 0xc9a58a, 0.9));
-
-const key = new THREE.DirectionalLight(0xfff1e0, 1.7);
-key.position.set(3, 5, 5);
-key.castShadow = true;
-key.shadow.mapSize.set(1024, 1024);
-key.shadow.radius = 6;
-key.shadow.bias = -0.0008;
-Object.assign(key.shadow.camera, { left: -2, right: 2, top: 3, bottom: -2, near: 1, far: 15 });
-scene.add(key);
-
-const rim = new THREE.DirectionalLight(0xffd6b8, 0.9);
-rim.position.set(-4, 3, -3);
-scene.add(rim);
-
-// Soft contact shadow under the bust.
-const shadowCanvas = document.createElement('canvas');
-shadowCanvas.width = shadowCanvas.height = 128;
-{
-  const g = shadowCanvas.getContext('2d');
-  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  grd.addColorStop(0, 'rgba(120,70,40,0.35)');
-  grd.addColorStop(1, 'rgba(120,70,40,0)');
-  g.fillStyle = grd;
-  g.fillRect(0, 0, 128, 128);
-}
-const contact = new THREE.Mesh(
-  new THREE.PlaneGeometry(3.2, 1.2),
-  new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shadowCanvas), transparent: true, depthWrite: false })
-);
-contact.rotation.x = -Math.PI / 2;
-contact.position.y = -0.02;
-scene.add(contact);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xe8d2bd, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.1);
+sun.position.set(2, 4, 6);
+scene.add(sun);
 
 const avatar = new THREE.Group();
 scene.add(avatar);
 
-/* ---------- Materials: soft, slightly translucent-looking surfaces ---------- */
+/* ---------- Helpers ---------- */
 let made = [];
-function mat(params) {
-  const m = new THREE.MeshPhysicalMaterial({ envMapIntensity: 0.7, ...params });
+function mat(color, extra = {}) {
+  const m = new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0, ...extra });
   made.push(m);
   return m;
 }
-const skinMat = (c) => mat({ color: c, roughness: 0.62, sheen: 0.5, sheenRoughness: 0.45, sheenColor: new THREE.Color(c).lerp(new THREE.Color('#ffffff'), 0.35) });
-const fabricMat = (c) => mat({ color: c, roughness: 0.8, sheen: 0.8, sheenRoughness: 0.6, sheenColor: new THREE.Color(c).lerp(new THREE.Color('#ffffff'), 0.4) });
-const hairMat = (c) => mat({ color: c, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.35, sheen: 0.3, sheenColor: new THREE.Color(c).lerp(new THREE.Color('#ffffff'), 0.25) });
-const glossMat = (c) => mat({ color: c, roughness: 0.25, clearcoat: 0.6, clearcoatRoughness: 0.2 });
-const highlightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-made.push(highlightMat);
-
 function part(geo, material, pos = [0, 0, 0], scale = [1, 1, 1], rot = [0, 0, 0]) {
   const m = new THREE.Mesh(geo, material);
   m.position.set(...pos);
   m.scale.set(...scale);
   m.rotation.set(...rot);
-  m.castShadow = true;
-  m.receiveShadow = true;
   avatar.add(m);
   return m;
 }
-
+const rbox = (w, h, d, r = 0.2) => new RoundedBoxGeometry(w, h, d, 6, r);
 function clearAvatar() {
-  while (avatar.children.length) {
-    const c = avatar.children.pop();
-    c.geometry?.dispose();
-  }
+  while (avatar.children.length) avatar.children.pop().geometry?.dispose();
   made.forEach((m) => m.dispose());
-  made = [highlightMat];
+  made = [];
 }
 
-/* ---------- Build the avatar from state ---------- */
+/* ---------- Build: rounded-square forms only ---------- */
 function build() {
   clearAvatar();
   const s = state;
-  const skin = skinMat(s.skin);
-  const hair = hairMat(s.hairColor);
-  const outfit = fabricMat(s.outfit);
-  const lip = glossMat(s.lip);
-  const blush = mat({ color: '#ff9a8a', roughness: 0.9, transparent: true, opacity: 0.45, depthWrite: false });
+  const skin = mat(s.skin);
+  const hair = mat(s.hairColor);
+  const outfit = mat(s.outfit);
+  const ink = mat('#2a1d14');
+  const lip = mat(s.lip);
+  const blush = mat('#f29c86', { transparent: true, opacity: 0.55 });
 
-  const HY = 1.95;
   const hw = s.headW, hh = s.headH;
+  const HY = 1.1; // head centre
 
-  // Neck and shoulders: soft, rounded forms
-  part(new THREE.CylinderGeometry(0.2, 0.25, 0.4, 64, 1), skin, [0, 1.02, 0]);
-  part(new THREE.CapsuleGeometry(0.52, 0.35, 32, 64), outfit, [0, 0.42, 0], [s.bodyW, 1, 0.85]);
-
+  // Body: one rounded-square torso and two rounded-square arms
+  part(rbox(1.25 * s.bodyW, 1.0, 0.9, 0.28), outfit, [0, -0.45, 0]);
   for (const side of [-1, 1]) {
-    part(new THREE.CapsuleGeometry(0.15, 0.42, 24, 48), outfit, [side * 0.64 * s.bodyW, 0.5, 0], [1, 1, 1], [0, 0, side * 0.12]);
-    part(new THREE.SphereGeometry(0.18, 48, 32), skin, [side * 0.72 * s.bodyW, 0.14, 0.05]);
+    part(rbox(0.3, 0.85, 0.3, 0.13), outfit, [side * 0.84 * s.bodyW, -0.42, 0]);
   }
 
-  // Head and ears
-  part(new THREE.SphereGeometry(0.9, 128, 96), skin, [0, HY, 0], [hw, hh, 0.96]);
-  for (const side of [-1, 1]) {
-    part(new THREE.SphereGeometry(0.16, 48, 32), skin, [side * 0.88 * hw, HY - 0.02, 0], [0.6, 1, 0.7]);
-  }
+  // Neck and head: rounded squares
+  part(rbox(0.45, 0.4, 0.45, 0.12), skin, [0, 0.15, 0]);
+  part(rbox(1.7 * hw, 1.7 * hh, 1.5, 0.42), skin, [0, HY, 0]);
 
-  // Eyes: glossy dark ovals with a soft highlight
-  const eyeR = 0.1 + s.eyeSize * 0.08;
-  const eyeMat = glossMat('#20160f');
+  // Eyes: small rounded squares
+  const eyeW = 0.12 + s.eyeSize * 0.08;
   for (const side of [-1, 1]) {
     const ex = side * s.eyeSpacing;
-    part(new THREE.SphereGeometry(eyeR, 64, 48), eyeMat, [ex, 1.98, 0.8], [1, 1.2, 0.5]);
-    part(new THREE.SphereGeometry(eyeR * 0.28, 24, 16), highlightMat, [ex + eyeR * 0.35, 2.03, 0.8 + eyeR * 0.45]);
-    // Brows: soft capsules, inner end lower
-    part(new THREE.CapsuleGeometry(0.03 * s.browThick, 0.2, 16, 32), hair, [ex, 2.2, 0.84], [1, 1, 1], [0, 0, Math.PI / 2 + side * s.browTilt]);
-    if (s.lashes) {
-      part(new THREE.CapsuleGeometry(0.012, 0.18, 8, 16), eyeMat, [ex, 2.12, 0.86], [1, 1, 1], [0, 0, Math.PI / 2 + side * s.browTilt * 0.5]);
-    }
+    part(rbox(eyeW, eyeW * 1.4, 0.06, eyeW * 0.4), ink, [ex, HY + 0.08, 0.76]);
+    if (s.lashes) part(rbox(eyeW * 1.2, 0.04, 0.05, 0.02), ink, [ex, HY + 0.02 + eyeW * 0.9, 0.78], [1, 1, 1], [0, 0, side * s.browTilt * 0.5]);
+    // Brows: short flat bars, inner end lower
+    part(rbox(0.26, 0.05 * s.browThick, 0.05, 0.02), ink, [ex, HY + 0.3, 0.78], [1, 1, 1], [0, 0, side * s.browTilt]);
   }
 
-  // Nose: small soft bump
-  part(new THREE.SphereGeometry(0.1 * s.noseSize, 48, 32), skin, [0, 1.74, 0.87], [0.85, 0.7, 0.75]);
-
-  // Smile: a smooth tube along a lower arc (no jagged geometry)
-  const cx = 0, cy = 1.6, cz = 0.85, r = 0.2 * s.mouthW;
+  // Smile: a simple arc
+  const cx = 0, cy = HY - 0.22, cz = 0.78, r = 0.2 * s.mouthW;
   const pts = [];
   for (let i = 0; i <= 24; i++) {
     const a = Math.PI * (1.15 + 0.7 * (i / 24));
     pts.push(new THREE.Vector3(cx + r * Math.cos(a), cy + r * Math.sin(a) * s.smile, cz));
   }
-  const smileCurve = new THREE.CatmullRomCurve3(pts);
-  part(new THREE.TubeGeometry(smileCurve, 64, 0.035, 20, false), lip, [0, 0, 0]);
+  part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.03, 12, false), lip);
 
-  // Blush
+  // Blush: flat rounded squares on the cheeks
   if (s.blush) {
     for (const side of [-1, 1]) {
-      part(new THREE.SphereGeometry(0.17, 48, 32), blush, [side * 0.48, 1.7, 0.74], [1, 0.6, 0.25]);
+      part(rbox(0.22, 0.14, 0.03, 0.06), blush, [side * 0.52, HY - 0.08, 0.77]);
     }
   }
 
-  // Hair: smooth caps and soft volumes
-  const cap = (theta) => new THREE.SphereGeometry(0.96, 128, 96, 0, Math.PI * 2, 0, theta);
-  const capPos = [0, HY + 0.02, -0.02];
-  const capScale = [hw * 1.03, hh * 1.03, 0.99];
+  // Hair: rounded bands and blocks that follow the head's square shape
+  const band = (y, w = 1.8 * hw, d = 1.56, h = 0.52) => part(rbox(w, h, d, 0.22), hair, [0, HY + y, -0.02]);
   switch (s.hair) {
     case 'short':
-      part(cap(Math.PI * 0.4), hair, capPos, capScale);
+      band(0.82 * hh);
       break;
     case 'spiky':
-      part(cap(Math.PI * 0.4), hair, [0, HY, 0], capScale);
-      for (const [x, y, z, sc] of [[-0.3, 0.9, -0.05, 0.42], [0, 0.98, -0.1, 0.5], [0.3, 0.92, -0.05, 0.44], [0.55, 0.7, -0.1, 0.34], [-0.55, 0.72, -0.1, 0.34]]) {
-        part(new THREE.SphereGeometry(0.3, 64, 48), hair, [x * hw, HY + y * hh, z], [sc, sc * 1.3, sc * 0.9]);
-      }
+      band(0.82 * hh);
+      for (const x of [-0.45, 0, 0.45]) part(rbox(0.3, 0.42, 0.3, 0.1), hair, [x * hw, HY + 1.2 * hh, -0.05], [1, 1, 1], [0, 0, -x * 0.25]);
       break;
     case 'long':
-      part(cap(Math.PI * 0.42), hair, capPos, capScale);
-      part(new THREE.CapsuleGeometry(0.6 * hw, 0.95, 32, 64), hair, [0, HY - 0.7, -0.35], [1, 1, 0.6]);
-      for (const side of [-1, 1]) {
-        part(new THREE.CapsuleGeometry(0.17, 0.6, 24, 48), hair, [side * 0.78 * hw, HY - 0.25, 0.1], [1, 1, 0.8], [0, 0, side * 0.1]);
-      }
+      band(0.82 * hh);
+      part(rbox(1.8 * hw, 1.9, 0.45, 0.22), hair, [0, HY - 0.3, -0.6]);
+      for (const side of [-1, 1]) part(rbox(0.22, 1.2, 0.3, 0.1), hair, [side * 0.88 * hw, HY - 0.2, 0.05]);
       break;
     case 'bun':
-      part(cap(Math.PI * 0.42), hair, capPos, capScale);
-      part(new THREE.SphereGeometry(0.32, 96, 64), hair, [0, HY + 1.05 * hh, -0.25]);
+      band(0.82 * hh);
+      part(rbox(0.5, 0.5, 0.5, 0.2), hair, [0, HY + 1.12 * hh, -0.2]);
       break;
     default:
       break;
@@ -350,8 +284,8 @@ canvas.addEventListener('pointerup', () => { drag = null; });
 
 renderer.setAnimationLoop(() => {
   idle += 0.004;
-  avatar.rotation.y = Math.sin(idle) * 0.22 + spin;
-  avatar.position.y = Math.sin(idle * 2) * 0.02;
+  avatar.rotation.y = Math.sin(idle) * 0.2 + spin;
+  avatar.position.y = -0.3; // sit the figure in the middle of the tile
   renderer.render(scene, camera);
 });
 
