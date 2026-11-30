@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1a1714">
+<title>عالم المشاريع · قُد وتعرّف</title>
+<style>
+  [hidden]{display:none!important}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:#1a1714;color:#f1e9dd;font-family:system-ui,Tahoma,"Segoe UI",sans-serif;overflow:hidden;touch-action:none;user-select:none}
+  #world{position:fixed;inset:0;width:100%;height:100%;display:block}
+
+  .hud{position:fixed;top:0;inset-inline:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 16px 0;pointer-events:none}
+  .hud h1{font-size:1rem;margin:0;font-weight:600;background:rgba(20,17,14,.55);padding:8px 14px;border-radius:999px;backdrop-filter:blur(6px)}
+  .speed{font-size:.9rem;background:rgba(20,17,14,.55);padding:8px 14px;border-radius:999px;direction:ltr;font-variant-numeric:tabular-nums;min-width:90px;text-align:center}
+
+  .card{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));inset-inline:16px;margin-inline:auto;max-width:420px;background:rgba(26,23,20,.88);border:1px solid rgba(241,233,221,.12);border-radius:22px;padding:16px 18px;backdrop-filter:blur(8px);box-shadow:0 20px 50px -20px rgba(0,0,0,.6);transition:opacity .3s,transform .3s}
+  .card.off{opacity:0;transform:translateY(12px);pointer-events:none}
+  .card .tag{font-size:.72rem;color:#d9a38a;margin:0 0 4px;letter-spacing:.04em}
+  .card h2{font-size:1.1rem;margin:0 0 6px;font-weight:600}
+  .card p{margin:0 0 12px;color:#bfb4a5;font-size:.9rem;line-height:1.6}
+  .card a{display:inline-block;background:#d97757;color:#fff;text-decoration:none;font-weight:600;border-radius:999px;padding:10px 18px;min-height:44px;line-height:24px}
+
+  .pad{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));inset-inline:0;display:none;justify-content:space-between;padding:0 16px;pointer-events:none}
+  .pad .side{display:flex;gap:10px;pointer-events:auto}
+  .pad button{width:64px;height:64px;border-radius:20px;border:1px solid rgba(241,233,221,.15);background:rgba(26,23,20,.7);color:#f1e9dd;font:inherit;font-size:1.3rem;touch-action:none;pointer-events:auto}
+  .pad button:active,.pad button.on{background:#d97757}
+
+  .hint{position:fixed;top:64px;inset-inline:0;text-align:center;font-size:.8rem;color:#9a8e80;pointer-events:none}
+
+  @media (max-width:760px){
+    .pad{display:flex}
+    .card{bottom:calc(110px + env(safe-area-inset-bottom))}
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="world" aria-label="عالم ثلاثي الأبعاد تقود فيه سيارة"></canvas>
+
+<header class="hud">
+  <h1>عالم المشاريع</h1>
+  <div class="speed" id="speed">0 km/h</div>
+</header>
+<div class="hint" id="hint">WASD أو الأسهم للقيادة · Space للفرامل · اقترب من عمود لتعرف المشروع</div>
+
+<article class="card off" id="card" aria-live="polite">
+  <p class="tag" id="cardTag"></p>
+  <h2 id="cardTitle"></h2>
+  <p id="cardText"></p>
+  <a id="cardLink" href="#" target="_blank" rel="noopener">افتح المشروع</a>
+</article>
+
+<div class="pad" aria-hidden="true">
+  <div class="side">
+    <button data-k="left" aria-label="يسار">◀</button>
+    <button data-k="right" aria-label="يمين">▶</button>
+  </div>
+  <div class="side">
+    <button data-k="brake" aria-label="فرامل">■</button>
+    <button data-k="gas" aria-label="بنزين">▲</button>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ---------- Content: replace with your real projects ---------- */
+const PROJECTS = [
+  { title: 'أعمالي', tag: 'المشروع ١', text: 'مجموعة مختارة من أعمالي السابقة مع شرح مختصر لكل واحد.', link: '#' },
+  { title: 'عن الاستوديو', tag: 'المشروع ٢', text: 'من نحن، وما الذي نبنيه، وكيف نعمل مع العملاء.', link: '#' },
+  { title: 'المتجر', tag: 'المشروع ٣', text: 'منتجات جاهزة يمكن تصفحها وشراؤها مباشرة.', link: '#' },
+  { title: 'المدونة', tag: 'المشروع ٤', text: 'مقالات قصيرة عن التصميم والبرمجة وثلاثي الأبعاد.', link: '#' },
+  { title: 'تواصل معنا', tag: 'المشروع ٥', text: 'أرسل رسالة أو احجز مكالمة قصيرة.', link: '#' },
+];
+const PILLAR_POS = [[-14, -10], [12, -12], [16, 8], [-10, 12], [0, 20]];
+
+const WORLD = 26;          // half size of the playable area
+const CAR_R = 1.0;         // car collision radius
+
+/* ---------- Renderer and scene ---------- */
+const canvas = document.getElementById('world');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1a1714);
+scene.fog = new THREE.Fog(0x1a1714, 30, 60);
+
+const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 200);
+
+scene.add(new THREE.HemisphereLight(0xfff2e0, 0x3a2e26, 1.3));
+const sun = new THREE.DirectionalLight(0xffe2c0, 2.2);
+sun.position.set(12, 22, 8);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 70 });
+scene.add(sun);
+
+/* ---------- Ground: warm stone tiles ---------- */
+const tileCanvas = document.createElement('canvas');
+tileCanvas.width = tileCanvas.height = 256;
+{
+  const g = tileCanvas.getContext('2d');
+  g.fillStyle = '#4a4038'; g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = '#2e2620'; g.lineWidth = 6;
+  g.strokeRect(3, 3, 250, 250);
+}
+const tileTex = new THREE.CanvasTexture(tileCanvas);
+tileTex.wrapS = tileTex.wrapT = THREE.RepeatWrapping;
+tileTex.repeat.set(WORLD * 2 / 4, WORLD * 2 / 4);
+tileTex.colorSpace = THREE.SRGBColorSpace;
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(WORLD * 2, WORLD * 2),
+  new THREE.MeshStandardMaterial({ map: tileTex, roughness: 0.95 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// Low border walls
+const wallMat = new THREE.MeshStandardMaterial({ color: 0x6b5a4c, roughness: 0.9 });
+for (const [x, z, w, d] of [[0, -WORLD, WORLD * 2, 1], [0, WORLD, WORLD * 2, 1], [-WORLD, 0, 1, WORLD * 2], [WORLD, 0, 1, WORLD * 2]]) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, 1.2, d), wallMat);
+  m.position.set(x, 0.6, z);
+  m.castShadow = m.receiveShadow = true;
+  scene.add(m);
+}
+
+/* ---------- Static obstacles (blocks and pillars) ---------- */
+const statics = []; // {x,z,hw,hd}
+function addStatic(x, z, w, d, h, color) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: 0.85 }));
+  m.position.set(x, h / 2, z);
+  m.castShadow = m.receiveShadow = true;
+  scene.add(m);
+  statics.push({ x, z, hw: w / 2, hd: d / 2 });
+}
+for (const [x, z, w, d] of [[-6, 2, 4, 1.4], [6, -2, 1.4, 5], [-2, -16, 6, 1.4], [18, -2, 1.6, 6], [-18, 4, 1.6, 6], [4, 14, 5, 1.6]]) {
+  addStatic(x, z, w, d, 1.3, 0x7d6a5a);
+}
+
+/* ---------- Project pillars: each one is a place to drive to ---------- */
+const pillars = PILLAR_POS.map(([x, z], i) => {
+  const g = new THREE.Group();
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 3, 32), new THREE.MeshStandardMaterial({ color: 0x8c7c6c, roughness: 0.6 }));
+  pole.position.y = 1.5;
+  pole.castShadow = true;
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.9, 0.2), new THREE.MeshStandardMaterial({ color: 0xd97757, emissive: 0x6a2a18, emissiveIntensity: 0.6, roughness: 0.5 }));
+  sign.position.y = 3.3;
+  sign.castShadow = true;
+  g.add(pole, sign);
+  g.position.set(x, 0, z);
+  scene.add(g);
+  statics.push({ x, z, hw: 0.5, hd: 0.5 });
+  return { x, z, mesh: g, sign, index: i };
+});
+
+/* ---------- Pushable crates ---------- */
+const crates = [];
+for (const [x, z, s] of [[-4, -6, 1.0], [3, 6, 1.2], [-9, -4, 0.9], [9, 4, 1.1], [-1, 9, 1.0]]) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), new THREE.MeshStandardMaterial({ color: 0xb08a5a, roughness: 0.9 }));
+  mesh.castShadow = mesh.receiveShadow = true;
+  scene.add(mesh);
+  crates.push({ x, z, vx: 0, vz: 0, half: s / 2, mesh });
+}
+
+/* ---------- Car ---------- */
+const car = new THREE.Group();
+const paint = new THREE.MeshStandardMaterial({ color: 0xd97757, roughness: 0.45, metalness: 0.05 });
+const glass = new THREE.MeshStandardMaterial({ color: 0x2a2a33, roughness: 0.2, metalness: 0.3 });
+const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.8 });
+const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.5, 2.5), paint);
+chassis.position.y = 0.55;
+const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.48, 1.25), glass);
+cabin.position.set(0, 1.0, -0.2);
+car.add(chassis, cabin);
+for (const [x, z] of [[-0.8, -0.85], [0.8, -0.85], [-0.8, 0.85], [0.8, 0.85]]) {
+  const w = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.3, 24), wheelMat);
+  w.rotation.z = Math.PI / 2;
+  w.position.set(x, 0.36, z);
+  w.castShadow = true;
+  car.add(w);
+}
+car.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+scene.add(car);
+
+/* ---------- Input ---------- */
+const keys = { left: false, right: false, gas: false, brake: false, handbrake: false };
+const KEYMAP = {
+  ArrowUp: 'gas', KeyW: 'gas', ArrowDown: 'brake', KeyS: 'brake',
+  ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'handbrake',
+};
+window.addEventListener('keydown', (e) => { const k = KEYMAP[e.code]; if (k) { keys[k] = true; e.preventDefault(); } });
+window.addEventListener('keyup', (e) => { const k = KEYMAP[e.code]; if (k) keys[k] = false; });
+document.querySelectorAll('[data-k]').forEach((b) => {
+  const k = b.dataset.k;
+  const on = (v) => (e) => { e.preventDefault(); keys[k] = v; b.classList.toggle('on', v); };
+  b.addEventListener('pointerdown', on(true));
+  b.addEventListener('pointerup', on(false));
+  b.addEventListener('pointerleave', on(false));
+  b.addEventListener('pointercancel', on(false));
+});
+
+/* ---------- Car physics (simple arcade model) ---------- */
+const state = { x: 0, z: 0, heading: 0, speed: 0 };
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+function stepCar(dt) {
+  // Throttle, brake and reverse
+  if (keys.gas) state.speed += 14 * dt;
+  if (keys.brake) state.speed += state.speed > 0.2 ? -22 * dt : -8 * dt;
+  if (!keys.gas && !keys.brake) state.speed *= Math.pow(0.45, dt);
+  if (keys.handbrake) state.speed *= Math.pow(0.05, dt);
+  state.speed = clamp(state.speed, -6, 16);
+
+  // Steering: only turns when moving, and reverses direction when reversing
+  const steer = (keys.left ? 1 : 0) - (keys.right ? 1 : 0);
+  state.heading += steer * clamp(state.speed / 8, -1, 1) * 1.9 * dt;
+
+  const fx = Math.sin(state.heading), fz = Math.cos(state.heading);
+  state.x += fx * state.speed * dt;
+  state.z += fz * state.speed * dt;
+
+  // Stay inside the world
+  if (Math.abs(state.x) > WORLD - 1) { state.x = clamp(state.x, -WORLD + 1, WORLD - 1); state.speed *= -0.2; }
+  if (Math.abs(state.z) > WORLD - 1) { state.z = clamp(state.z, -WORLD + 1, WORLD - 1); state.speed *= -0.2; }
+
+  // Static obstacles: push the car out of each box
+  for (const b of statics) {
+    const nx = clamp(state.x, b.x - b.hw, b.x + b.hw);
+    const nz = clamp(state.z, b.z - b.hd, b.z + b.hd);
+    const dx = state.x - nx, dz = state.z - nz;
+    const dist = Math.hypot(dx, dz);
+    if (dist > 0 && dist < CAR_R) {
+      const push = CAR_R - dist;
+      state.x += (dx / dist) * push;
+      state.z += (dz / dist) * push;
+      state.speed *= 0.3;
+    }
+  }
+
+  // Crates: a hit sends them sliding in the direction the car is moving
+  for (const c of crates) {
+    const dx = c.x - state.x, dz = c.z - state.z;
+    const dist = Math.hypot(dx, dz);
+    const reach = c.half + CAR_R;
+    if (dist < reach && dist > 0.001) {
+      const nx = dx / dist, nz = dz / dist;
+      c.vx += fx * state.speed * 0.7;
+      c.vz += fz * state.speed * 0.7;
+      c.x = state.x + nx * reach;
+      c.z = state.z + nz * reach;
+      state.speed *= 0.8;
+    }
+  }
+}
+
+function stepCrates(dt) {
+  for (const c of crates) {
+    c.x += c.vx * dt;
+    c.z += c.vz * dt;
+    const damp = Math.pow(0.25, dt);
+    c.vx *= damp; c.vz *= damp;
+    if (Math.abs(c.vx) < 0.01) c.vx = 0;
+    if (Math.abs(c.vz) < 0.01) c.vz = 0;
+    // Stay inside the world
+    const lim = WORLD - c.half;
+    if (Math.abs(c.x) > lim) { c.x = clamp(c.x, -lim, lim); c.vx *= -0.3; }
+    if (Math.abs(c.z) > lim) { c.z = clamp(c.z, -lim, lim); c.vz *= -0.3; }
+    // Crates cannot pass through static obstacles either
+    for (const b of statics) {
+      const nx = clamp(c.x, b.x - b.hw, b.x + b.hw);
+      const nz = clamp(c.z, b.z - b.hd, b.z + b.hd);
+      const dx = c.x - nx, dz = c.z - nz;
+      const dist = Math.hypot(dx, dz);
+      if (dist > 0 && dist < c.half) {
+        c.x += (dx / dist) * (c.half - dist);
+        c.z += (dz / dist) * (c.half - dist);
+        c.vx *= 0.3; c.vz *= 0.3;
+      }
+    }
+    c.mesh.position.set(c.x, c.half, c.z);
+  }
+}
+
+/* ---------- Project detection and card ---------- */
+const card = document.getElementById('card');
+let activeIndex = -1;
+function updateProject(time) {
+  let nearest = -1, best = 3.2;
+  pillars.forEach((p, i) => {
+    const d = Math.hypot(p.x - state.x, p.z - state.z);
+    if (d < best) { best = d; nearest = i; }
+  });
+  if (nearest !== activeIndex) {
+    activeIndex = nearest;
+    if (nearest === -1) {
+      card.classList.add('off');
+    } else {
+      const p = PROJECTS[nearest];
+      document.getElementById('cardTag').textContent = p.tag;
+      document.getElementById('cardTitle').textContent = p.title;
+      document.getElementById('cardText').textContent = p.text;
+      document.getElementById('cardLink').href = p.link;
+      card.classList.remove('off');
+    }
+  }
+  // Pillars' signs gently pulse while the car is near them
+  pillars.forEach((p, i) => {
+    p.sign.material.emissiveIntensity = i === activeIndex ? 1.2 + 0.4 * Math.sin(time * 4) : 0.6;
+  });
+}
+
+/* ---------- Camera follows the car from behind ---------- */
+const camTarget = new THREE.Vector3();
+function updateCamera(dt) {
+  const fx = Math.sin(state.heading), fz = Math.cos(state.heading);
+  const want = new THREE.Vector3(state.x - fx * 8, 4.2, state.z - fz * 8);
+  camera.position.lerp(want, 1 - Math.pow(0.02, dt));
+  camTarget.set(state.x, 1.1, state.z);
+  camera.lookAt(camTarget);
+}
+
+/* ---------- Sizing and loop ---------- */
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.fov = w / h < 0.8 ? 70 : 55;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize();
+camera.position.set(-8, 4.2, -8);
+
+const clock = new THREE.Clock();
+const speedEl = document.getElementById('speed');
+let hudTick = 0;
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+
+  stepCar(dt);
+  stepCrates(dt);
+  updateProject(t);
+  updateCamera(dt);
+
+  car.position.set(state.x, 0, state.z);
+  car.rotation.y = state.heading;
+
+  hudTick += dt;
+  if (hudTick > 0.15) {
+    hudTick = 0;
+    speedEl.textContent = `${Math.round(Math.abs(state.speed) * 18)} km/h`;
+  }
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
