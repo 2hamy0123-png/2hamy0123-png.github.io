@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#fff3d6">
+<title>صنّع شكلك</title>
+<style>
+  [hidden]{display:none!important}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:linear-gradient(180deg,#fff7de 0%,#ffe9b8 100%);color:#2a1d10;font-family:system-ui,Tahoma,"Segoe UI",sans-serif;overflow:hidden}
+  .screen{position:fixed;inset:0;display:flex;flex-direction:column}
+
+  /* Screen 1: gender / style picker */
+  #pick{align-items:center;justify-content:center;padding:24px 16px;gap:20px;text-align:center}
+  #pick h1{font-size:clamp(1.6rem,6vw,2.2rem);margin:0}
+  #pick p{margin:0;color:#6b5234}
+  .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:min(640px,100%)}
+  .card{background:#fff;border:3px solid #fff;border-radius:24px;padding:18px 8px 16px;cursor:pointer;box-shadow:0 8px 0 #f1c96b;display:flex;flex-direction:column;align-items:center;gap:8px;font:inherit;color:inherit;min-height:44px;transition:transform .15s}
+  .card:active{transform:translateY(4px);box-shadow:0 4px 0 #f1c96b}
+  .card .emo{font-size:clamp(2.4rem,9vw,3.4rem);line-height:1}
+  .card b{font-size:1rem}
+  .card small{color:#8b7150;font-size:.78rem}
+  .card:focus-visible{outline:3px solid #2a1d10;outline-offset:3px}
+
+  /* Screen 2: editor */
+  #editor{display:flex;flex-direction:column}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px}
+  .top h2{font-size:1.05rem;margin:0}
+  .pill{font:inherit;font-weight:700;border:none;border-radius:999px;padding:10px 18px;min-height:44px;cursor:pointer;background:#fff;color:#2a1d10;box-shadow:0 4px 0 #f1c96b}
+  .pill.primary{background:#ffcf3b}
+  .pill:active{transform:translateY(2px);box-shadow:0 2px 0 #f1c96b}
+  #stage{flex:0 0 46%;min-height:220px;position:relative}
+  #avatar{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+  .tip{position:absolute;bottom:8px;inset-inline:0;text-align:center;font-size:.78rem;color:#8b7150;pointer-events:none}
+  .panel{flex:1;overflow:auto;background:#fff;border-radius:28px 28px 0 0;padding:16px 16px 40px;box-shadow:0 -6px 24px rgba(120,80,20,.12)}
+  .sec{margin-bottom:18px}
+  .sec h3{font-size:.95rem;margin:0 0 10px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{font:inherit;font-size:.9rem;border:2px solid #f1e3c2;background:#fffbf0;border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer}
+  .chip[aria-pressed="true"]{background:#ffcf3b;border-color:#ffcf3b;font-weight:700}
+  .swatches{display:flex;flex-wrap:wrap;gap:10px}
+  .sw{width:40px;height:40px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #f1e3c2;cursor:pointer;padding:0;min-width:40px}
+  .sw[aria-pressed="true"]{box-shadow:0 0 0 3px #2a1d10}
+  .slider{display:grid;grid-template-columns:1fr 2fr;align-items:center;gap:10px;margin-bottom:10px;font-size:.9rem}
+  .slider input{width:100%;accent-color:#ffb300}
+  .toggle{display:flex;align-items:center;gap:10px;font-size:.9rem;margin-bottom:10px}
+  .toggle input{width:22px;height:22px;accent-color:#ffb300}
+  .toast{position:fixed;bottom:24px;inset-inline:16px;margin-inline:auto;max-width:320px;background:#2a1d10;color:#fff;padding:12px 18px;border-radius:16px;text-align:center;opacity:0;transform:translateY(12px);transition:all .3s;pointer-events:none}
+  .toast.show{opacity:1;transform:none}
+
+  @media (min-width:820px){
+    #editor{flex-direction:row}
+    #stage{flex:1 1 55%;min-height:0}
+    .panel{flex:0 0 340px;border-radius:0;border-inline-start:1px solid #f1e3c2;box-shadow:none}
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<section id="pick" class="screen" aria-labelledby="pickTitle">
+  <h1 id="pickTitle">اختار شكلك</h1>
+  <p>بعدها تقدر تغيّر أي ملامح تحبها</p>
+  <div class="cards">
+    <button class="card" data-gender="male"><span class="emo">👦</span><b>ولد</b><small>شعر قصير وأكتاف عريضة</small></button>
+    <button class="card" data-gender="female"><span class="emo">👧</span><b>بنت</b><small>شعر طويل ولمسة ورد</small></button>
+    <button class="card" data-gender="other"><span class="emo">🧑</span><b>أخرى</b><small>شكل محايد ومختلف</small></button>
+  </div>
+</section>
+
+<section id="editor" class="screen" hidden aria-labelledby="editorTitle">
+  <div class="top">
+    <button class="pill" id="back" aria-label="رجوع لاختيار الشكل">‹ رجوع</button>
+    <h2 id="editorTitle">شكلك</h2>
+    <button class="pill primary" id="done">تم</button>
+  </div>
+  <div id="stage">
+    <canvas id="avatar" aria-label="أفاتار ثلاثي الأبعاد"></canvas>
+    <div class="tip">اسحب لتدوير الشكل</div>
+  </div>
+  <div class="panel">
+    <div class="sec">
+      <h3>لون البشرة</h3>
+      <div class="swatches" id="skinSw"></div>
+    </div>
+    <div class="sec">
+      <h3>الشعر</h3>
+      <div class="chips" id="hairStyles"></div>
+      <div class="swatches" id="hairSw" style="margin-top:10px"></div>
+    </div>
+    <div class="sec">
+      <h3>الملابس</h3>
+      <div class="swatches" id="outfitSw"></div>
+    </div>
+    <div class="sec">
+      <h3>الوجه</h3>
+      <div id="sliders"></div>
+      <label class="toggle"><input type="checkbox" id="blush"> خدود وردية</label>
+      <label class="toggle"><input type="checkbox" id="lashes"> رموش</label>
+    </div>
+    <div class="sec">
+      <h3>لون الشفاه</h3>
+      <div class="swatches" id="lipSw"></div>
+    </div>
+  </div>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ---------- Options ---------- */
+const SKINS = ['#ffe0c2', '#f5c7a0', '#e0a77a', '#c98a5e', '#9a6140', '#6b4530'];
+const HAIR_COLORS = ['#2b1d14', '#5a3825', '#b5703e', '#e8c26b', '#2a2a3a', '#d6557a'];
+const OUTFITS = ['#3f7bff', '#c06bff', '#38c79a', '#ff7a59', '#ffcf3b', '#2a2a3a'];
+const LIPS = ['#b8534f', '#ff5c8a', '#d9606f', '#8a3b4f'];
+const HAIR_STYLES = [
+  { id: 'none', label: 'بدون شعر' },
+  { id: 'short', label: 'قصير' },
+  { id: 'spiky', label: 'مرفوع' },
+  { id: 'long', label: 'طويل' },
+  { id: 'bun', label: 'كعكة' },
+];
+const SLIDERS = [
+  { key: 'headW', label: 'عرض الوجه', min: 0.8, max: 1.2, step: 0.01 },
+  { key: 'headH', label: 'طول الوجه', min: 0.85, max: 1.2, step: 0.01 },
+  { key: 'eyeSize', label: 'حجم العين', min: 0.2, max: 1, step: 0.01 },
+  { key: 'eyeSpacing', label: 'المسافة بين العينين', min: 0.22, max: 0.42, step: 0.01 },
+  { key: 'browTilt', label: 'ميلان الحاجب', min: -0.1, max: 0.6, step: 0.01 },
+  { key: 'browThick', label: 'سمك الحاجب', min: 0.5, max: 2, step: 0.01 },
+  { key: 'noseSize', label: 'حجم الأنف', min: 0.5, max: 1.5, step: 0.01 },
+  { key: 'mouthW', label: 'عرض الفم', min: 0.5, max: 1.5, step: 0.01 },
+  { key: 'smile', label: 'قوة الابتسامة', min: 0.3, max: 1.3, step: 0.01 },
+  { key: 'bodyW', label: 'عرض الكتفين', min: 0.9, max: 1.5, step: 0.01 },
+];
+
+// Starting points per choice. The user can change everything after this.
+const PRESETS = {
+  male:   { hair: 'spiky', hairColor: '#2b1d14', outfit: '#3f7bff', skin: '#f5c7a0', headW: 1.0, headH: 1.02, bodyW: 1.35, eyeSize: 0.4, eyeSpacing: 0.32, browTilt: 0.3, browThick: 1.4, noseSize: 1.1, mouthW: 0.9, smile: 0.8, blush: false, lashes: false, lip: '#b8534f' },
+  female: { hair: 'long',  hairColor: '#7a3b1e', outfit: '#c06bff', skin: '#ffe0c2', headW: 0.95, headH: 1.05, bodyW: 1.05, eyeSize: 0.6, eyeSpacing: 0.3, browTilt: 0.15, browThick: 0.8, noseSize: 0.8, mouthW: 1.0, smile: 0.9, blush: true, lashes: true, lip: '#ff5c8a' },
+  other:  { hair: 'bun',   hairColor: '#1f2a44', outfit: '#38c79a', skin: '#e0a77a', headW: 1.0, headH: 1.0, bodyW: 1.2, eyeSize: 0.5, eyeSpacing: 0.31, browTilt: 0.2, browThick: 1.0, noseSize: 0.9, mouthW: 0.9, smile: 0.85, blush: true, lashes: false, lip: '#d9606f' },
+};
+
+let state = null;
+
+/* ---------- Renderer & scene ---------- */
+const canvas = document.getElementById('avatar');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.setClearColor(0x000000, 0);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+camera.position.set(0, 1.9, 7.2);
+camera.lookAt(0, 1.55, 0);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0xffe2b0, 1.1));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+sun.position.set(3, 5, 6);
+scene.add(sun);
+
+// Three-step gradient gives the flat, cel-shaded look of cartoon avatars.
+const gradient = new THREE.DataTexture(new Uint8Array([90, 170, 255]), 3, 1, THREE.RedFormat);
+gradient.minFilter = THREE.NearestFilter;
+gradient.magFilter = THREE.NearestFilter;
+gradient.needsUpdate = true;
+
+const avatar = new THREE.Group();
+scene.add(avatar);
+
+const OUTLINE = new THREE.MeshBasicMaterial({ color: 0x2a1d10, side: THREE.BackSide });
+const toon = (color) => new THREE.MeshToonMaterial({ color, gradientMap: gradient });
+const WHITE = toon('#ffffff');
+const DARK = toon('#1b120a');
+
+function part(geo, mat, pos = [0, 0, 0], scale = [1, 1, 1], rot = [0, 0, 0], outline = false) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(...pos);
+  m.scale.set(...scale);
+  m.rotation.set(...rot);
+  avatar.add(m);
+  if (outline) {
+    const o = new THREE.Mesh(geo, OUTLINE);
+    o.position.copy(m.position);
+    o.rotation.copy(m.rotation);
+    o.scale.set(scale[0] * 1.04, scale[1] * 1.04, scale[2] * 1.04);
+    avatar.add(o);
+  }
+  return m;
+}
+
+function clearAvatar() {
+  while (avatar.children.length) {
+    const c = avatar.children.pop();
+    c.geometry?.dispose?.();
+    if (c.material && c.material !== OUTLINE && c.material !== WHITE && c.material !== DARK) c.material.dispose?.();
+  }
+}
+
+/* ---------- Build the avatar from the current state ---------- */
+function build() {
+  clearAvatar();
+  const s = state;
+  const skin = toon(s.skin);
+  const hairMat = toon(s.hairColor);
+  const outfitMat = toon(s.outfit);
+  const lipMat = toon(s.lip);
+  const blushMat = toon('#ff8fa3');
+
+  const HX = 0, HY = 1.95, HZ = 0;
+  const hw = s.headW, hh = s.headH;
+
+  // Neck, torso, arms, hands
+  part(new THREE.CylinderGeometry(0.2, 0.24, 0.35, 24), skin, [0, 1.05, 0], [1, 1, 1], [0, 0, 0], true);
+  part(new THREE.CapsuleGeometry(0.5, 0.35, 10, 28), outfitMat, [0, 0.45, 0], [s.bodyW, 1, 0.82], [0, 0, 0], true);
+  for (const side of [-1, 1]) {
+    part(new THREE.CapsuleGeometry(0.14, 0.45, 8, 16), outfitMat, [side * (0.62 * s.bodyW), 0.5, 0], [1, 1, 1], [0, 0, side * 0.12], true);
+    part(new THREE.SphereGeometry(0.17, 24, 16), skin, [side * (0.7 * s.bodyW), 0.12, 0.05], [1, 1, 1], [0, 0, 0], true);
+  }
+
+  // Head
+  part(new THREE.SphereGeometry(0.9, 64, 48), skin, [HX, HY, HZ], [hw, hh, 0.95], [0, 0, 0], true);
+  for (const side of [-1, 1]) {
+    part(new THREE.SphereGeometry(0.16, 24, 16), skin, [HX + side * 0.88 * hw, HY - 0.02, 0], [0.7, 1, 0.7], [0, 0, 0], true);
+  }
+
+  // Eyes: dark ellipsoid with a white highlight
+  const eyeR = 0.1 + s.eyeSize * 0.08;
+  for (const side of [-1, 1]) {
+    const ex = side * s.eyeSpacing;
+    part(new THREE.SphereGeometry(eyeR, 32, 24), DARK, [ex, 1.98, 0.8], [1, 1.25, 0.5]);
+    part(new THREE.SphereGeometry(eyeR * 0.3, 16, 12), WHITE, [ex + eyeR * 0.35, 2.02, 0.8 + eyeR * 0.45]);
+    // Brows: inner end lower, outer end higher
+    part(new THREE.BoxGeometry(0.26, 0.05 * s.browThick, 0.04), DARK, [ex, 2.2, 0.82], [1, 1, 1], [0, 0, side * s.browTilt]);
+    if (s.lashes) {
+      part(new THREE.BoxGeometry(0.22, 0.03, 0.03), DARK, [ex, 2.1, 0.84], [1, 1, 1], [0, 0, side * s.browTilt * 0.5]);
+    }
+  }
+
+  // Nose and mouth
+  part(new THREE.SphereGeometry(0.1 * s.noseSize, 24, 16), skin, [0, 1.74, 0.86], [0.8, 0.7, 0.7], [0, 0, 0], false);
+  const mouth = part(new THREE.TorusGeometry(0.2 * s.mouthW, 0.04, 10, 28, Math.PI), lipMat, [0, 1.56, 0.84], [1, s.smile, 1], [0, 0, Math.PI]);
+  mouth.rotation.z = Math.PI;
+
+  // Blush
+  if (s.blush) {
+    for (const side of [-1, 1]) {
+      part(new THREE.SphereGeometry(0.16, 24, 16), blushMat, [side * 0.48, 1.7, 0.74], [1, 0.6, 0.3]);
+    }
+  }
+
+  // Hair
+  const cap = (theta) => new THREE.SphereGeometry(0.96, 64, 48, 0, Math.PI * 2, 0, theta);
+  switch (s.hair) {
+    case 'short':
+      part(cap(Math.PI * 0.4), hairMat, [HX, HY + 0.02, -0.02], [hw * 1.02, hh * 1.02, 0.98], [0, 0, 0], true);
+      break;
+    case 'spiky':
+      part(cap(Math.PI * 0.4), hairMat, [HX, HY, 0], [hw * 1.02, hh * 1.02, 0.98], [0, 0, 0], true);
+      for (let i = -2; i <= 2; i++) {
+        part(new THREE.ConeGeometry(0.14, 0.45, 16), hairMat, [i * 0.22 * hw, HY + 0.82 * hh - Math.abs(i) * 0.05, -0.05], [1, 1, 1], [i * 0.18, 0, -0.25], true);
+      }
+      break;
+    case 'long':
+      part(cap(Math.PI * 0.42), hairMat, [HX, HY + 0.02, -0.02], [hw * 1.02, hh * 1.02, 0.98], [0, 0, 0], true);
+      part(new THREE.CapsuleGeometry(0.62 * hw, 0.95, 10, 24), hairMat, [HX, HY - 0.7, -0.35], [1, 1, 0.6], [0, 0, 0], true);
+      for (const side of [-1, 1]) {
+        part(new THREE.CapsuleGeometry(0.18, 0.6, 8, 16), hairMat, [side * 0.78 * hw, HY - 0.25, 0.1], [1, 1, 0.8], [0, 0, side * 0.1], true);
+      }
+      break;
+    case 'bun':
+      part(cap(Math.PI * 0.4), hairMat, [HX, HY + 0.02, -0.02], [hw * 1.02, hh * 1.02, 0.98], [0, 0, 0], true);
+      part(new THREE.SphereGeometry(0.32, 32, 24), hairMat, [HX, HY + 1.05 * hh, -0.25], [1, 1, 1], [0, 0, 0], true);
+      break;
+    default:
+      break;
+  }
+}
+
+/* ---------- Sizing ---------- */
+function resize() {
+  const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1;
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.fov = w / h < 0.8 ? 40 : 30;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(canvas);
+
+/* ---------- Drag to turn the avatar ---------- */
+let drag = null, spin = 0, idleSpin = 0;
+canvas.addEventListener('pointerdown', (e) => { drag = e.clientX; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', (e) => {
+  if (drag === null) return;
+  spin += (e.clientX - drag) * 0.01;
+  drag = e.clientX;
+});
+canvas.addEventListener('pointerup', () => { drag = null; });
+
+renderer.setAnimationLoop(() => {
+  idleSpin += 0.004;
+  avatar.rotation.y = Math.sin(idleSpin) * 0.25 + spin;
+  avatar.position.y = Math.sin(idleSpin * 2) * 0.02; // gentle breathing
+  renderer.render(scene, camera);
+});
+
+/* ---------- UI ---------- */
+const $ = (id) => document.getElementById(id);
+const pick = $('pick'), editor = $('editor');
+
+function showToast(text) {
+  const t = $('toast');
+  t.textContent = text;
+  t.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+function swatchRow(container, values, getValue, setValue, label) {
+  container.innerHTML = '';
+  for (const v of values) {
+    const b = document.createElement('button');
+    b.className = 'sw';
+    b.style.background = v;
+    b.setAttribute('aria-label', `${label} ${v}`);
+    b.setAttribute('aria-pressed', String(getValue() === v));
+    b.addEventListener('click', () => {
+      setValue(v);
+      build();
+      swatchRow(container, values, getValue, setValue, label);
+    });
+    container.append(b);
+  }
+}
+
+function renderControls() {
+  swatchRow($('skinSw'), SKINS, () => state.skin, (v) => (state.skin = v), 'لون البشرة');
+  swatchRow($('hairSw'), HAIR_COLORS, () => state.hairColor, (v) => (state.hairColor = v), 'لون الشعر');
+  swatchRow($('outfitSw'), OUTFITS, () => state.outfit, (v) => (state.outfit = v), 'لون الملابس');
+  swatchRow($('lipSw'), LIPS, () => state.lip, (v) => (state.lip = v), 'لون الشفاه');
+
+  const hs = $('hairStyles');
+  hs.innerHTML = '';
+  for (const h of HAIR_STYLES) {
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.textContent = h.label;
+    b.setAttribute('aria-pressed', String(state.hair === h.id));
+    b.addEventListener('click', () => { state.hair = h.id; build(); renderControls(); });
+    hs.append(b);
+  }
+
+  const box = $('sliders');
+  box.innerHTML = '';
+  for (const sl of SLIDERS) {
+    const row = document.createElement('label');
+    row.className = 'slider';
+    row.innerHTML = `<span>${sl.label}</span><input type="range" min="${sl.min}" max="${sl.max}" step="${sl.step}" value="${state[sl.key]}">`;
+    row.querySelector('input').addEventListener('input', (e) => {
+      state[sl.key] = +e.target.value;
+      build();
+    });
+    box.append(row);
+  }
+
+  $('blush').checked = state.blush;
+  $('lashes').checked = state.lashes;
+}
+
+$('blush').addEventListener('change', (e) => { state.blush = e.target.checked; build(); });
+$('lashes').addEventListener('change', (e) => { state.lashes = e.target.checked; build(); });
+
+// Screen 1 -> Screen 2
+document.querySelectorAll('[data-gender]').forEach((b) => {
+  b.addEventListener('click', () => {
+    const g = b.dataset.gender;
+    state = { gender: g, ...structuredClone(PRESETS[g]) };
+    pick.hidden = true;
+    editor.hidden = false;
+    renderControls();
+    build();
+    resize();
+  });
+});
+
+$('back').addEventListener('click', () => { editor.hidden = true; pick.hidden = false; });
+$('done').addEventListener('click', () => showToast('تم حفظ شكلك ✨'));
+</script>
+</body>
+</html>
