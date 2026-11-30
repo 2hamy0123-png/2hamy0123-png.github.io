@@ -3,80 +3,75 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#07060b">
+<meta name="theme-color" content="#e7dccd">
 <title>صنّع كائنك</title>
 <style>
   [hidden]{display:none!important}
   *{box-sizing:border-box}
   :root{
-    --bg:#f6e9dc;
-    --card:#fffaf4;
-    --ink:#3b2a1f;
-    --muted:#8a6a55;
-    --accent:#d97757;
-    --accent-ink:#ffffff;
-    --tile:#e9b99a;
-    --chip:#f3e6d8;
-    --line:rgba(59,42,31,.12);
-    --tip:#9a7b66;
+    --bg:#e7dccd;
+    --card:#f4ede3;
+    --ink:#3a3129;
+    --muted:#7d6d5f;
+    --accent:#7a6248;
+    --accent-ink:#f7f1e8;
+    --tile:#d6c6b0;
+    --chip:#e4d8c7;
+    --line:rgba(58,49,41,.12);
+    --tip:#8a7a6b;
   }
-  /* Eerie mode: black, dim, a faint crimson accent */
+  /* Dark mood: same natural palette, dimmed */
   body.eerie{
-    --bg:radial-gradient(90% 70% at 50% 35%,#1b1426 0%,#09070e 60%,#030206 100%);
-    --card:#14101c;
-    --ink:#e6dcf2;
-    --muted:#8c7ea3;
-    --accent:#a4243b;
-    --accent-ink:#f5e6ea;
-    --tile:#17111f;
-    --chip:#1d1628;
-    --line:rgba(230,220,242,.08);
-    --tip:#6f6284;
+    --bg:radial-gradient(90% 70% at 50% 35%,#1e1a17 0%,#0d0b0a 60%,#050403 100%);
+    --card:#171413;
+    --ink:#e8e0d4;
+    --muted:#958878;
+    --accent:#6e5a44;
+    --accent-ink:#f3ece2;
+    --tile:#1a1715;
+    --chip:#221e1b;
+    --line:rgba(232,224,212,.08);
+    --tip:#6f6558;
   }
   html,body{height:100%;margin:0}
-  body{background:var(--bg);background-color:#07060b;color:var(--ink);font-family:system-ui,Tahoma,"Segoe UI",sans-serif;overflow:hidden;transition:background .6s}
+  body{background:var(--bg);background-color:#e7dccd;color:var(--ink);font-family:system-ui,Tahoma,"Segoe UI",sans-serif;overflow:hidden;transition:background .6s}
   .screen{position:fixed;inset:0;display:flex;flex-direction:column}
 
-  /* Screen 1: choose a creature */
+  /* Screen 1 */
   #pick{align-items:center;justify-content:center;padding:24px 16px;gap:18px;text-align:center}
-  #pick h1{font-size:clamp(1.6rem,6vw,2.2rem);margin:0;font-weight:700;letter-spacing:.01em}
+  #pick h1{font-size:clamp(1.6rem,6vw,2.2rem);margin:0;font-weight:600;letter-spacing:.01em}
   #pick p{margin:0;color:var(--muted)}
   .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:min(640px,100%)}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:22%;aspect-ratio:1/1.05;padding:12px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font:inherit;color:inherit;min-height:44px;transition:transform .2s,box-shadow .3s}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:22%;aspect-ratio:1/1.05;padding:12px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font:inherit;color:inherit;min-height:44px;transition:transform .2s}
   .card:hover{transform:translateY(-3px)}
   .card:active{transform:scale(.98)}
-  .card .dot{width:54px;height:54px;border-radius:14px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.25)}
-  body.eerie .card .dot{box-shadow:inset 0 -6px 0 rgba(0,0,0,.4),0 0 24px -6px currentColor}
-  .card b{font-size:1rem}
+  .card .dot{width:56px;height:56px;border-radius:50%;box-shadow:inset -6px -8px 14px rgba(0,0,0,.18),inset 4px 4px 10px rgba(255,255,255,.25)}
+  .card b{font-size:1rem;font-weight:600}
   .card small{color:var(--muted);font-size:.76rem}
   .card:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 
-  /* Mood toggle */
   .pill{font:inherit;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:10px 16px;min-height:44px;cursor:pointer;background:var(--card);color:var(--ink)}
   .pill.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
   .pill:active{transform:scale(.97)}
   .mood-row{display:flex;justify-content:center}
 
-  /* Screen 2: editor */
+  /* Screen 2 */
   #editor{display:flex;flex-direction:column}
   .top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px}
-  .top h2{font-size:1.05rem;margin:0;font-weight:700}
+  .top h2{font-size:1.05rem;margin:0;font-weight:600}
   .top .end{display:flex;gap:8px;align-items:center}
   #stage{flex:0 0 46%;min-height:220px;position:relative}
-  .tile{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);height:86%;aspect-ratio:1/1;max-width:92%;border-radius:22%;background:var(--tile);transition:background .6s;box-shadow:inset 0 0 60px rgba(0,0,0,.35)}
-  body.eerie .tile{box-shadow:inset 0 0 80px rgba(0,0,0,.8),0 0 60px -20px rgba(164,36,59,.35)}
+  .tile{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);height:86%;aspect-ratio:1/1;max-width:92%;border-radius:22%;background:var(--tile);transition:background .6s}
   #creature{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
   .tip{position:absolute;bottom:6px;inset-inline:0;text-align:center;font-size:.78rem;color:var(--tip);pointer-events:none}
   .panel{flex:1;overflow:auto;background:var(--card);border-radius:32px 32px 0 0;padding:18px 16px 40px;border-top:1px solid var(--line)}
   .sec{margin-bottom:20px}
   .sec h3{font-size:.92rem;margin:0 0 10px;font-weight:600;color:var(--muted)}
   .swatches{display:flex;flex-wrap:wrap;gap:10px}
-  .sw{width:40px;height:40px;border-radius:30%;border:none;cursor:pointer;padding:0;min-width:40px}
+  .sw{width:40px;height:40px;border-radius:50%;border:none;cursor:pointer;padding:0;min-width:40px}
   .sw[aria-pressed="true"]{outline:3px solid var(--ink);outline-offset:2px}
   .slider{display:grid;grid-template-columns:1fr 2fr;align-items:center;gap:10px;margin-bottom:10px;font-size:.9rem;color:var(--muted)}
   .slider input{width:100%;accent-color:var(--accent)}
-  .toggle{display:flex;align-items:center;gap:10px;font-size:.9rem;margin-bottom:10px;color:var(--muted)}
-  .toggle input{width:20px;height:20px;accent-color:var(--accent)}
   .toast{position:fixed;bottom:24px;inset-inline:16px;margin-inline:auto;max-width:320px;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:12px 18px;border-radius:16px;text-align:center;opacity:0;transform:translateY(12px);transition:all .3s;pointer-events:none}
   .toast.show{opacity:1;transform:none}
 
@@ -99,13 +94,13 @@
 
 <section id="pick" class="screen" aria-labelledby="pickTitle">
   <h1 id="pickTitle">اختار كائنك</h1>
-  <p>بعدها تقدر تغيّر شكله وألوانه</p>
+  <p>بعدها تقدر تغيّر شكله ولونه</p>
   <div class="cards">
-    <button class="card" data-preset="classic"><span class="dot" style="background:#d97757;color:#d97757"></span><b>برتقالي</b><small>الكلاسيكي</small></button>
-    <button class="card" data-preset="soft"><span class="dot" style="background:#f2b8a0;color:#f2b8a0"></span><b>وردي</b><small>عيون كبيرة</small></button>
-    <button class="card" data-preset="tall"><span class="dot" style="background:#8fa98d;color:#8fa98d"></span><b>أخضر</b><small>أرجل طويلة</small></button>
+    <button class="card" data-preset="clay"><span class="dot" style="background:#8a6a52"></span><b>طين</b><small>بني دافئ</small></button>
+    <button class="card" data-preset="sand"><span class="dot" style="background:#c9b49a"></span><b>رمل</b><small>بيج فاتح</small></button>
+    <button class="card" data-preset="moss"><span class="dot" style="background:#6b7a5a"></span><b>طحلب</b><small>أخضر هادئ</small></button>
   </div>
-  <div class="mood-row"><button class="pill mood-btn" data-mood-toggle>🌙 مود غامض</button></div>
+  <div class="mood-row"><button class="pill" data-mood-toggle>🌙 مود داكن</button></div>
 </section>
 
 <section id="editor" class="screen" hidden aria-labelledby="editorTitle">
@@ -113,7 +108,7 @@
     <button class="pill" id="back" aria-label="رجوع لاختيار الكائن">‹ رجوع</button>
     <h2 id="editorTitle">كائنك</h2>
     <div class="end">
-      <button class="pill mood-btn" data-mood-toggle aria-label="تبديل المود">🌙</button>
+      <button class="pill" data-mood-toggle aria-label="تبديل المود">🌙</button>
       <button class="pill primary" id="done">تم</button>
     </div>
   </div>
@@ -123,15 +118,9 @@
     <div class="tip">اسحب لتدوير الكائن</div>
   </div>
   <div class="panel">
-    <div class="sec"><h3>لون الجسم</h3><div class="swatches" id="bodySw"></div></div>
+    <div class="sec"><h3>اللون</h3><div class="swatches" id="bodySw"></div></div>
     <div class="sec"><h3>الشكل</h3><div id="shapeSliders"></div></div>
-    <div class="sec"><h3>العيون</h3><div id="eyeSliders"></div></div>
-    <div class="sec">
-      <h3>الوجه</h3>
-      <label class="toggle"><input type="checkbox" id="smile"> ابتسامة</label>
-      <label class="toggle"><input type="checkbox" id="blush"> خدود وردية</label>
-      <div class="swatches" id="mouthSw" style="margin-top:6px"></div>
-    </div>
+    <div class="sec"><h3>العينان</h3><div id="eyeSliders"></div></div>
   </div>
 </section>
 
@@ -139,81 +128,82 @@
 
 <script type="module">
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-/* ---------- Options ---------- */
-const BODY_COLORS = ['#d97757', '#f2b8a0', '#8fa98d', '#6f8fb8', '#b99ad0', '#e9c46a'];
-const MOUTH_COLORS = ['#3b2a1f', '#8a3b2a', '#b5554a', '#c8546a'];
+/* ---------- Options: natural, earthy colors ---------- */
+const BODY_COLORS = ['#8a6a52', '#c9b49a', '#6b7a5a', '#9c9187', '#4a3b30', '#b07a56'];
 
 const SHAPE_SLIDERS = [
-  { key: 'bodyW', label: 'عرض الجسم', min: 0.7, max: 1.4, step: 0.01 },
-  { key: 'bodyH', label: 'ارتفاع الجسم', min: 0.7, max: 1.3, step: 0.01 },
-  { key: 'legLen', label: 'طول الأرجل', min: 0.5, max: 1.6, step: 0.01 },
-  { key: 'armLen', label: 'طول الأذرع', min: 0.4, max: 1.6, step: 0.01 },
+  { key: 'bodyW', label: 'العرض', min: 0.7, max: 1.4, step: 0.01 },
+  { key: 'bodyH', label: 'الارتفاع', min: 0.7, max: 1.3, step: 0.01 },
+  { key: 'armLen', label: 'طول الأذرع', min: 0.4, max: 1.5, step: 0.01 },
 ];
 const EYE_SLIDERS = [
-  { key: 'eyeSize', label: 'حجم العين', min: 0.5, max: 1.6, step: 0.01 },
+  { key: 'eyeSize', label: 'حجم العين', min: 0.5, max: 1.5, step: 0.01 },
   { key: 'eyeSpacing', label: 'المسافة بين العينين', min: 0.2, max: 0.5, step: 0.01 },
-  { key: 'mouthW', label: 'عرض الابتسامة', min: 0.5, max: 1.5, step: 0.01 },
 ];
 
 const PRESETS = {
-  classic: { bodyColor: '#d97757', bodyW: 1.0, bodyH: 1.0, legLen: 1.0, armLen: 1.0, eyeSize: 1.0, eyeSpacing: 0.3, mouthW: 1.0, smile: false, blush: false, mouth: '#3b2a1f' },
-  soft:    { bodyColor: '#f2b8a0', bodyW: 1.12, bodyH: 0.95, legLen: 0.9, armLen: 1.1, eyeSize: 1.35, eyeSpacing: 0.36, mouthW: 1.0, smile: true, blush: true, mouth: '#8a3b2a' },
-  tall:    { bodyColor: '#8fa98d', bodyW: 0.9, bodyH: 1.1, legLen: 1.35, armLen: 0.8, eyeSize: 0.8, eyeSpacing: 0.26, mouthW: 0.9, smile: false, blush: false, mouth: '#3b2a1f' },
+  clay: { bodyColor: '#8a6a52', bodyW: 1.0, bodyH: 1.0, armLen: 1.0, eyeSize: 1.0, eyeSpacing: 0.3 },
+  sand: { bodyColor: '#c9b49a', bodyW: 1.08, bodyH: 0.96, armLen: 1.1, eyeSize: 0.9, eyeSpacing: 0.33 },
+  moss: { bodyColor: '#6b7a5a', bodyW: 0.92, bodyH: 1.08, armLen: 0.85, eyeSize: 0.8, eyeSpacing: 0.27 },
 };
 
 let state = null;
 let eerie = false;
 
-/* ---------- Mood: stored per viewer, with a safe fallback ---------- */
-function setMood(on) {
-  eerie = on;
-  document.body.classList.toggle('eerie', on);
-  document.querySelectorAll('[data-mood-toggle]').forEach((b) => {
-    b.textContent = on ? '☀︎ عادي' : '🌙 مود غامض';
-    b.setAttribute('aria-pressed', String(on));
-  });
-  applyLighting();
-  if (state) build();
-  try { localStorage.setItem('creature-mood', on ? 'eerie' : 'normal'); } catch (e) { /* private mode */ }
-}
-document.querySelectorAll('[data-mood-toggle]').forEach((b) => b.addEventListener('click', () => setMood(!eerie)));
-
-/* ---------- Renderer ---------- */
+/* ---------- Renderer and natural daylight ---------- */
 const canvas = document.getElementById('creature');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
 renderer.setClearColor(0x000000, 0);
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
-camera.position.set(0, 0.2, 6.4);
+camera.position.set(0, 0.2, 7.6);
 camera.lookAt(0, -0.05, 0);
 
-const hemi = new THREE.HemisphereLight(0xffffff, 0xe8d2bd, 1.6);
-const sun = new THREE.DirectionalLight(0xffffff, 1.1);
-sun.position.set(2, 4, 6);
-const coldRim = new THREE.DirectionalLight(0x7f8cff, 0); // only used in eerie mode
+const hemi = new THREE.HemisphereLight(0xf2f6fa, 0x8a7560, 1.5);
+const sun = new THREE.DirectionalLight(0xfff1dc, 1.9);
+sun.position.set(3, 5, 5);
+const coldRim = new THREE.DirectionalLight(0x9fb0d8, 0);
 coldRim.position.set(-4, 2, -3);
 scene.add(hemi, sun, coldRim);
 
-// Dim, low-key lighting for the eerie mood.
 function applyLighting() {
   if (eerie) {
-    hemi.color.set(0x3a2f4f); hemi.groundColor.set(0x050307); hemi.intensity = 0.35;
-    sun.intensity = 0.35; sun.color.set(0xffd0a8);
-    coldRim.intensity = 1.1;
-    scene.fog = new THREE.Fog(0x05040a, 7, 14);
+    hemi.color.set(0x3a3530); hemi.groundColor.set(0x050403); hemi.intensity = 0.4;
+    sun.intensity = 0.35; sun.color.set(0xffd9b0);
+    coldRim.intensity = 0.9;
+    scene.fog = new THREE.Fog(0x080706, 8, 16);
   } else {
-    hemi.color.set(0xffffff); hemi.groundColor.set(0xe8d2bd); hemi.intensity = 1.6;
-    sun.intensity = 1.1; sun.color.set(0xffffff);
+    hemi.color.set(0xf2f6fa); hemi.groundColor.set(0x8a7560); hemi.intensity = 1.5;
+    sun.intensity = 1.9; sun.color.set(0xfff1dc);
     coldRim.intensity = 0;
     scene.fog = null;
   }
 }
 applyLighting();
-try { setMood(localStorage.getItem('creature-mood') !== 'normal'); } catch (e) { setMood(true); }
+
+// Soft ground shadow so the figure sits on something.
+const shadowCanvas = document.createElement('canvas');
+shadowCanvas.width = shadowCanvas.height = 128;
+{
+  const g = shadowCanvas.getContext('2d');
+  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grd.addColorStop(0, 'rgba(40,28,18,0.45)');
+  grd.addColorStop(1, 'rgba(40,28,18,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 128, 128);
+}
+const contact = new THREE.Mesh(
+  new THREE.PlaneGeometry(3.4, 1.4),
+  new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(shadowCanvas), transparent: true, depthWrite: false })
+);
+contact.rotation.x = -Math.PI / 2;
+contact.position.y = -1.48;
+scene.add(contact);
 
 const creature = new THREE.Group();
 scene.add(creature);
@@ -222,19 +212,18 @@ scene.add(creature);
 let made = [];
 let eyeMats = [];
 function mat(color, extra = {}) {
-  const m = new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0, ...extra });
+  const m = new THREE.MeshPhysicalMaterial({ color, roughness: 0.7, metalness: 0, sheen: 0.2, sheenRoughness: 0.6, ...extra });
   made.push(m);
   return m;
 }
-function part(geo, material, pos = [0, 0, 0], scale = [1, 1, 1], rot = [0, 0, 0]) {
+function part(geo, material, pos = [0, 0, 0], scale = [1, 1, 1]) {
   const m = new THREE.Mesh(geo, material);
   m.position.set(...pos);
   m.scale.set(...scale);
-  m.rotation.set(...rot);
+  m.castShadow = false;
   creature.add(m);
   return m;
 }
-const rbox = (w, h, d, r = 0.15) => new RoundedBoxGeometry(w, h, d, 6, r);
 function clearCreature() {
   while (creature.children.length) creature.children.pop().geometry?.dispose();
   made.forEach((m) => m.dispose());
@@ -242,53 +231,41 @@ function clearCreature() {
   eyeMats = [];
 }
 
-/* ---------- Build ---------- */
+/* ---------- Build: smooth organic body ---------- */
 function build() {
   clearCreature();
   const s = state;
-  // In eerie mode the body is darkened so it sits in the shadow.
   const bodyColor = new THREE.Color(s.bodyColor);
   if (eerie) bodyColor.multiplyScalar(0.55);
   const body = mat(bodyColor);
-  const eyeMat = mat('#2a1d14', eerie ? { emissive: new THREE.Color('#ffb070'), emissiveIntensity: 1 } : {});
+  const eyeMat = mat('#1d1712', { roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.15,
+    ...(eerie ? { emissive: new THREE.Color('#ff9a5a'), emissiveIntensity: 1 } : {}) });
   if (eerie) eyeMats.push(eyeMat);
-  const mouthMat = mat(s.mouth);
-  const blush = mat('#f29c86', { transparent: true, opacity: eerie ? 0.2 : 0.55 });
 
-  const BW = 1.5 * s.bodyW, BH = 1.1 * s.bodyH, BD = 1.0;
+  // Body: a smooth lathe profile (pebble-like silhouette, no hard corners)
+  const profile = [
+    [0.001, -1.35], [0.55, -1.2], [0.78, -0.6], [0.76, 0.2], [0.6, 0.9], [0.36, 1.25], [0.001, 1.36],
+  ].map(([r, y]) => new THREE.Vector2(r * s.bodyW, y * s.bodyH));
+  const lathe = new THREE.LatheGeometry(new THREE.SplineCurve(profile).getPoints(90), 128);
+  part(lathe, body);
 
-  part(rbox(BW, BH, BD, 0.22), body, [0, 0, 0]);
-
+  // Arms: tapered tubes that curve out from the shoulders
   for (const side of [-1, 1]) {
-    part(rbox(0.3 * s.armLen, 0.3, 0.3, 0.12), body, [side * (BW / 2 + 0.1), -0.05, 0]);
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(side * 0.6 * s.bodyW, 0.55 * s.bodyH, 0),
+      new THREE.Vector3(side * 0.92 * s.bodyW, 0.1 * s.bodyH, 0.1),
+      new THREE.Vector3(side * (0.98 * s.bodyW + 0.12 * s.armLen), -0.55 * s.armLen, 0.14),
+    ]);
+    part(new THREE.TubeGeometry(curve, 48, 0.13, 32, false), body);
+    part(new THREE.SphereGeometry(0.14, 48, 32), body,
+      [side * (0.98 * s.bodyW + 0.12 * s.armLen), -0.55 * s.armLen, 0.14]);
   }
 
-  for (const x of [-0.5, -0.17, 0.17, 0.5]) {
-    const legH = 0.4 * s.legLen;
-    part(rbox(0.2, legH, 0.26, 0.08), body, [x * s.bodyW, -BH / 2 - legH / 2 + 0.05, 0]);
-  }
-
-  // Eyes: tall slits (they glow faintly in eerie mode)
-  const eyeW = 0.14 * s.eyeSize;
-  const eyeH = 0.42 * s.eyeSize;
+  // Eyes: small, glossy, set into the surface
+  const eyeR = 0.09 * s.eyeSize;
   for (const side of [-1, 1]) {
-    part(rbox(eyeW, eyeH, 0.06, eyeW * 0.4), eyeMat, [side * s.eyeSpacing, 0.1, BD / 2 + 0.01]);
-  }
-
-  if (s.smile) {
-    const r = 0.14 * s.mouthW;
-    const pts = [];
-    for (let i = 0; i <= 24; i++) {
-      const a = Math.PI * (1.15 + 0.7 * (i / 24));
-      pts.push(new THREE.Vector3(r * Math.cos(a), -0.2 + r * Math.sin(a) * 0.9, BD / 2 + 0.02));
-    }
-    part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.03, 12, false), mouthMat);
-  }
-
-  if (s.blush) {
-    for (const side of [-1, 1]) {
-      part(rbox(0.2, 0.12, 0.03, 0.05), blush, [side * 0.5, -0.12, BD / 2 + 0.01]);
-    }
+    part(new THREE.SphereGeometry(eyeR, 48, 32), eyeMat,
+      [side * s.eyeSpacing * s.bodyW, 0.25 * s.bodyH, 0.66 * s.bodyW], [1, 1.3, 0.55]);
   }
 }
 
@@ -313,19 +290,35 @@ canvas.addEventListener('pointermove', (e) => {
 });
 canvas.addEventListener('pointerup', () => { drag = null; });
 
-/* ---------- Animation: slow sway, and eerie eyes that flicker ---------- */
 renderer.setAnimationLoop(() => {
   idle += 0.004;
   creature.rotation.y = Math.sin(idle) * 0.2 + spin;
-  creature.position.y = Math.sin(idle * 2) * 0.03;
+  creature.position.y = Math.sin(idle * 2) * 0.02;
   if (eerie && eyeMats.length) {
     const t = performance.now() / 1000;
-    let glow = 0.85 + 0.12 * Math.sin(t * 2.3);
-    if (Math.random() < 0.004) glow = 0.2; // a rare flicker
+    let glow = 0.7 + 0.1 * Math.sin(t * 1.7);
+    if (Math.random() < 0.003) glow = 0.15;
     for (const m of eyeMats) m.emissiveIntensity = glow;
   }
   renderer.render(scene, camera);
 });
+
+/* ---------- Mood (dark is optional; stored per viewer) ---------- */
+function setMood(on) {
+  eerie = on;
+  document.body.classList.toggle('eerie', on);
+  document.querySelectorAll('[data-mood-toggle]').forEach((b) => {
+    b.textContent = on ? '☀︎ عادي' : '🌙 مود داكن';
+    b.setAttribute('aria-pressed', String(on));
+  });
+  applyLighting();
+  if (state) build();
+  try { localStorage.setItem('creature-mood', on ? 'dark' : 'natural'); } catch (e) { /* private mode */ }
+}
+document.querySelectorAll('[data-mood-toggle]').forEach((b) => b.addEventListener('click', () => setMood(!eerie)));
+let savedMood = null;
+try { savedMood = localStorage.getItem('creature-mood'); } catch (e) { /* ignore */ }
+setMood(savedMood === 'dark');
 
 /* ---------- UI ---------- */
 const $ = (id) => document.getElementById(id);
@@ -371,16 +364,10 @@ function sliderBlock(container, defs) {
 }
 
 function renderControls() {
-  swatchRow($('bodySw'), BODY_COLORS, () => state.bodyColor, (v) => (state.bodyColor = v), 'لون الجسم');
-  swatchRow($('mouthSw'), MOUTH_COLORS, () => state.mouth, (v) => (state.mouth = v), 'لون الابتسامة');
+  swatchRow($('bodySw'), BODY_COLORS, () => state.bodyColor, (v) => (state.bodyColor = v), 'اللون');
   sliderBlock($('shapeSliders'), SHAPE_SLIDERS);
   sliderBlock($('eyeSliders'), EYE_SLIDERS);
-  $('smile').checked = state.smile;
-  $('blush').checked = state.blush;
 }
-
-$('smile').addEventListener('change', (e) => { state.smile = e.target.checked; build(); });
-$('blush').addEventListener('change', (e) => { state.blush = e.target.checked; build(); });
 
 document.querySelectorAll('[data-preset]').forEach((b) => {
   b.addEventListener('click', () => {
@@ -394,7 +381,7 @@ document.querySelectorAll('[data-preset]').forEach((b) => {
 });
 
 $('back').addEventListener('click', () => { editor.hidden = true; pick.hidden = false; });
-$('done').addEventListener('click', () => showToast('تم حفظ كائنك ✨'));
+$('done').addEventListener('click', () => showToast('تم حفظ كائنك'));
 </script>
 </body>
 </html>
