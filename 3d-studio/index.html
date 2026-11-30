@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1220">
+<title>استوديو 3D</title>
+<style>
+  [hidden]{display:none!important}
+  *{box-sizing:border-box}
+  :root{--bg:#0f1220;--panel:#171c2e;--btn:#222a44;--text:#e9ecf5;--muted:#8b93ad;--accent:#ffcf6a;--border:#262d45;--danger:#ff8a8a}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--text);font-family:system-ui,Tahoma,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+  header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--border)}
+  h1{font-size:1.05rem;margin:0;margin-inline-end:auto}
+  .tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  button,.btn,select{font:inherit;color:var(--text);background:var(--btn);border:1px solid var(--border);border-radius:8px;padding:8px 10px;min-height:40px;cursor:pointer;white-space:nowrap}
+  button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  button.on{background:var(--accent);color:#1a1200;border-color:var(--accent)}
+  .danger{color:var(--danger)}
+  main{flex:1;display:flex;min-height:0}
+  #stage{flex:1;position:relative;min-width:0}
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  aside{width:300px;background:var(--panel);border-inline-start:1px solid var(--border);padding:16px;overflow:auto}
+  aside h2{font-size:1rem;margin:0 0 12px}
+  .field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;font-size:.9rem;color:var(--muted)}
+  .row{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:.9rem;color:var(--muted)}
+  input[type=range]{width:100%}
+  input[type=color]{width:100%;height:40px;border:none;background:none;padding:0;cursor:pointer}
+  .stats{font-size:.8rem;color:var(--muted);margin-top:16px;direction:ltr;text-align:start}
+  .muted{color:var(--muted)}
+  @media (max-width:760px){
+    header{padding:10px 16px}
+    h1{width:100%}
+    .tools{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:4px}
+    main{flex-direction:column}
+    aside{width:auto;max-height:38vh;border-inline-start:none;border-top:1px solid var(--border)}
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<header>
+  <h1>استوديو 3D</h1>
+  <div class="tools" role="toolbar" aria-label="أدوات الإضافة">
+    <button data-add="box">مكعب</button>
+    <button data-add="sphere">كرة</button>
+    <button data-add="torus">حلقة</button>
+    <button data-add="knot">عقدة</button>
+    <button data-add="cylinder">أسطوانة</button>
+    <button data-add="cone">مخروط</button>
+  </div>
+  <div class="tools" role="toolbar" aria-label="أدوات التحويل">
+    <button id="modeT" data-mode="translate" title="نقل (W)">نقل</button>
+    <button id="modeR" data-mode="rotate" title="تدوير (E)">تدوير</button>
+    <button id="modeS" data-mode="scale" title="تحجيم (R)">تحجيم</button>
+    <button id="auto" title="دوران تلقائي للكاميرا">دوران تلقائي</button>
+  </div>
+  <div class="tools">
+    <label class="btn" title="فتح ملف GLB أو اسحبه إلى المشهد">
+      فتح GLB
+      <input type="file" id="file" accept=".glb,.gltf" hidden>
+    </label>
+    <button id="exp" title="تصدير المشهد كملف GLB">تصدير GLB</button>
+    <button id="shot" title="حفظ لقطة PNG">لقطة PNG</button>
+    <select id="quality" aria-label="مستوى الجودة">
+      <option value="low">جودة: منخفضة</option>
+      <option value="medium" selected>جودة: متوسطة</option>
+      <option value="high">جودة: عالية</option>
+    </select>
+  </div>
+</header>
+
+<main>
+  <div id="stage">
+    <canvas id="c" aria-label="مشهد ثلاثي الأبعاد"></canvas>
+  </div>
+
+  <aside>
+    <h2>الخصائص</h2>
+    <p id="none" class="muted">انقر على أي جسم في المشهد لتعديل خصائصه.</p>
+    <div id="props" hidden>
+      <label class="field">اللون <input type="color" id="color"></label>
+      <label class="field">الخشونة <input type="range" id="rough" min="0" max="1" step="0.01"></label>
+      <label class="field">المعدنية <input type="range" id="metal" min="0" max="1" step="0.01"></label>
+      <label class="field">الحجم <input type="range" id="scale" min="0.1" max="3" step="0.01"></label>
+      <label class="row"><input type="checkbox" id="wire"> عرض الشبكة السلكية</label>
+      <button id="del" class="danger">حذف الجسم (Delete)</button>
+    </div>
+    <p class="stats" id="stats" aria-live="off"></p>
+    <p class="muted" style="font-size:.8rem;line-height:1.7">
+      اختصارات: W نقل · E تدوير · R تحجيم · F تركيز · Delete حذف · Esc إلغاء التحديد
+    </p>
+  </aside>
+</main>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TransformControls } from 'three/addons/controls/TransformControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const $ = (id) => document.getElementById(id);
+const canvas = $('c');
+const stage = $('stage');
+
+/* ---------- Renderer: linear workflow, ACES tone mapping, PCF soft shadows ---------- */
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+/* ---------- Scene, image-based lighting ---------- */
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0f1220);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 500);
+camera.position.set(3.5, 2.5, 4.5);
+
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.target.set(0, 0.8, 0);
+controls.autoRotateSpeed = 1.0;
+
+const key = new THREE.DirectionalLight(0xffffff, 2.2);
+key.position.set(4, 8, 5);
+key.castShadow = true;
+key.shadow.bias = -0.0005;
+key.shadow.normalBias = 0.02;
+Object.assign(key.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 0.5, far: 40 });
+scene.add(key);
+
+const rim = new THREE.DirectionalLight(0x88aaff, 0.8);
+rim.position.set(-5, 4, -4);
+scene.add(rim);
+
+const ground = new THREE.Mesh(
+  new THREE.CircleGeometry(25, 96),
+  new THREE.ShadowMaterial({ opacity: 0.35 })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+const grid = new THREE.GridHelper(20, 40, 0x2a3350, 0x1c2238);
+grid.position.y = 0.001;
+scene.add(grid);
+
+/* ---------- Scene content lives under one group (this is what gets exported) ---------- */
+const content = new THREE.Group();
+content.name = 'content';
+scene.add(content);
+
+/* ---------- Transform gizmo ---------- */
+const tc = new TransformControls(camera, canvas);
+tc.addEventListener('dragging-changed', (e) => { controls.enabled = !e.value; });
+scene.add(tc);
+
+/* ---------- Selection state ---------- */
+let selected = null;
+let boxHelper = null;
+
+function select(obj) {
+  deselect(false);
+  selected = obj;
+  boxHelper = new THREE.BoxHelper(obj, 0xffcf6a);
+  scene.add(boxHelper);
+  tc.attach(obj);
+  syncPanel();
+}
+
+function deselect(sync = true) {
+  selected = null;
+  tc.detach();
+  if (boxHelper) {
+    scene.remove(boxHelper);
+    boxHelper.dispose();
+    boxHelper = null;
+  }
+  if (sync) syncPanel();
+}
+
+/* ---------- Helpers ---------- */
+function eachMaterial(obj, fn) {
+  obj.traverse((o) => {
+    if (!o.isMesh) return;
+    (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m && fn(m));
+  });
+}
+
+// Lift an object so its lowest point sits on the ground plane (y = 0).
+function sitOnGround(obj) {
+  const b = new THREE.Box3().setFromObject(obj);
+  obj.position.y -= b.min.y;
+}
+
+// Center an object on x/z and sit it on the ground.
+function groundAndCenter(obj) {
+  const b = new THREE.Box3().setFromObject(obj);
+  const c = b.getCenter(new THREE.Vector3());
+  obj.position.x -= c.x;
+  obj.position.z -= c.z;
+  obj.position.y -= b.min.y;
+}
+
+// Move the camera so the object fills the view.
+function frame(obj) {
+  const b = new THREE.Box3().setFromObject(obj);
+  const size = b.getSize(new THREE.Vector3());
+  const center = b.getCenter(new THREE.Vector3());
+  const dist = Math.max(size.x, size.y, size.z, 0.5) * 2.2;
+  const dir = new THREE.Vector3(1, 0.6, 1).normalize();
+  controls.target.copy(center);
+  camera.position.copy(center).addScaledVector(dir, dist);
+  camera.near = Math.max(dist / 200, 0.01);
+  camera.updateProjectionMatrix();
+}
+
+function download(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+/* ---------- Primitives ---------- */
+const GEOMETRY = {
+  box: () => new THREE.BoxGeometry(1, 1, 1),
+  sphere: () => new THREE.SphereGeometry(0.6, 96, 64),
+  torus: () => new THREE.TorusGeometry(0.5, 0.18, 64, 128),
+  knot: () => new THREE.TorusKnotGeometry(0.5, 0.18, 256, 48),
+  cylinder: () => new THREE.CylinderGeometry(0.5, 0.5, 1.2, 96),
+  cone: () => new THREE.ConeGeometry(0.6, 1.3, 96),
+};
+
+let addCount = 0;
+function addPrimitive(kind) {
+  const mesh = new THREE.Mesh(
+    GEOMETRY[kind](),
+    new THREE.MeshPhysicalMaterial({ color: 0xc9a35a, roughness: 0.35, metalness: 0.2, clearcoat: 0.3 })
+  );
+  mesh.name = kind;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  content.add(mesh);
+  groundAndCenter(mesh);
+  // Spread new objects outward from the center: 0, -1.6, +1.6, -3.2, +3.2, ...
+  const side = addCount % 2 === 0 ? 1 : -1;
+  mesh.position.x = side * Math.ceil(addCount / 2) * 1.6;
+  addCount++;
+  select(mesh);
+}
+
+/* ---------- GLB / glTF loading (drag & drop or file picker) ---------- */
+const gltfLoader = new GLTFLoader();
+
+function loadFile(file) {
+  const url = URL.createObjectURL(file);
+  gltfLoader.load(
+    url,
+    (gltf) => {
+      URL.revokeObjectURL(url);
+      const root = gltf.scene;
+      root.name = file.name;
+      root.traverse((o) => {
+        if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+      });
+      content.add(root);
+      groundAndCenter(root);
+      select(root);
+      frame(root);
+    },
+    undefined,
+    (err) => {
+      URL.revokeObjectURL(url);
+      alert('تعذر فتح الملف: ' + (err?.message || err));
+    }
+  );
+}
+
+$('file').addEventListener('change', (e) => {
+  const f = e.target.files[0];
+  if (f) loadFile(f);
+  e.target.value = '';
+});
+
+stage.addEventListener('dragover', (e) => e.preventDefault());
+stage.addEventListener('drop', (e) => {
+  e.preventDefault();
+  const f = e.dataTransfer.files[0];
+  if (f) loadFile(f);
+});
+
+/* ---------- Picking: tap/click selects, drag orbits ---------- */
+const raycaster = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+let down = null;
+
+function pick(ev) {
+  const r = canvas.getBoundingClientRect();
+  ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  const hits = raycaster.intersectObjects(content.children, true);
+  if (!hits.length) return null;
+  let o = hits[0].object;
+  while (o.parent && o.parent !== content) o = o.parent;
+  return o;
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  down = { x: e.clientX, y: e.clientY, gizmo: tc.axis !== null };
+});
+canvas.addEventListener('pointerup', (e) => {
+  if (!down || down.gizmo) return;
+  const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+  down = null;
+  if (moved > 6) return; // it was a drag, not a tap
+  const hit = pick(e);
+  hit ? select(hit) : deselect();
+});
+
+/* ---------- Panel sync ---------- */
+function syncPanel() {
+  const has = !!selected;
+  $('none').hidden = has;
+  $('props').hidden = !has;
+  if (!has) return;
+
+  let firstMat = null;
+  eachMaterial(selected, (m) => { firstMat ??= m; });
+  if (firstMat?.color) $('color').value = '#' + firstMat.color.getHexString();
+  $('rough').value = firstMat?.roughness ?? 0.5;
+  $('metal').value = firstMat?.metalness ?? 0;
+  $('wire').checked = !!firstMat?.wireframe;
+  $('scale').value = selected.scale.x;
+}
+
+$('color').addEventListener('input', (e) => {
+  if (!selected) return;
+  eachMaterial(selected, (m) => m.color?.set(e.target.value));
+});
+$('rough').addEventListener('input', (e) => {
+  if (!selected) return;
+  eachMaterial(selected, (m) => { if ('roughness' in m) m.roughness = +e.target.value; });
+});
+$('metal').addEventListener('input', (e) => {
+  if (!selected) return;
+  eachMaterial(selected, (m) => { if ('metalness' in m) m.metalness = +e.target.value; });
+});
+$('wire').addEventListener('change', (e) => {
+  if (!selected) return;
+  eachMaterial(selected, (m) => { m.wireframe = e.target.checked; });
+});
+$('scale').addEventListener('input', (e) => {
+  if (!selected) return;
+  selected.scale.setScalar(+e.target.value);
+  sitOnGround(selected);
+});
+
+function removeSelected() {
+  if (!selected) return;
+  const obj = selected;
+  deselect();
+  content.remove(obj);
+  obj.traverse((o) => {
+    if (!o.isMesh) return;
+    o.geometry?.dispose();
+    (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m?.dispose());
+  });
+}
+$('del').addEventListener('click', removeSelected);
+
+/* ---------- Toolbar ---------- */
+document.querySelectorAll('[data-add]').forEach((b) =>
+  b.addEventListener('click', () => addPrimitive(b.dataset.add))
+);
+
+function setMode(mode) {
+  tc.setMode(mode);
+  document.querySelectorAll('[data-mode]').forEach((b) =>
+    b.classList.toggle('on', b.dataset.mode === mode)
+  );
+}
+document.querySelectorAll('[data-mode]').forEach((b) =>
+  b.addEventListener('click', () => setMode(b.dataset.mode))
+);
+
+$('auto').addEventListener('click', (e) => {
+  controls.autoRotate = !controls.autoRotate;
+  e.currentTarget.classList.toggle('on', controls.autoRotate);
+});
+
+$('exp').addEventListener('click', () => {
+  new GLTFExporter().parse(
+    content,
+    (glb) => download(new Blob([glb], { type: 'model/gltf-binary' }), 'scene.glb'),
+    (err) => alert('تعذر التصدير: ' + (err?.message || err)),
+    { binary: true }
+  );
+});
+
+$('shot').addEventListener('click', () => {
+  // Hide editor-only helpers so the snapshot is clean.
+  const hidden = [tc.visible, grid.visible, boxHelper?.visible];
+  tc.visible = false; grid.visible = false; if (boxHelper) boxHelper.visible = false;
+  renderer.render(scene, camera);
+  canvas.toBlob((b) => download(b, 'snapshot.png'), 'image/png');
+  tc.visible = hidden[0]; grid.visible = hidden[1]; if (boxHelper) boxHelper.visible = hidden[2];
+});
+
+/* ---------- Quality presets: pixel ratio and shadow resolution ---------- */
+const QUALITY = {
+  low:    { pixelRatio: 1,   shadow: 1024 },
+  medium: { pixelRatio: 1.5, shadow: 2048 },
+  high:   { pixelRatio: 2,   shadow: 4096 },
+};
+
+function applyQuality(name) {
+  const q = QUALITY[name] ?? QUALITY.medium;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.pixelRatio));
+  if (key.shadow.mapSize.x !== q.shadow) {
+    key.shadow.mapSize.set(q.shadow, q.shadow);
+    key.shadow.map?.dispose();
+    key.shadow.map = null;
+  }
+  resize();
+}
+$('quality').addEventListener('change', (e) => applyQuality(e.target.value));
+
+/* ---------- Resize ---------- */
+function resize() {
+  const w = stage.clientWidth || 1;
+  const h = stage.clientHeight || 1;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+
+/* ---------- Keyboard shortcuts (desktop) ---------- */
+window.addEventListener('keydown', (e) => {
+  if (e.target.matches('input,select,textarea')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'w') setMode('translate');
+  else if (k === 'e') setMode('rotate');
+  else if (k === 'r') setMode('scale');
+  else if (k === 'f' && selected) frame(selected);
+  else if (k === 'escape') deselect();
+  else if (k === 'delete' || k === 'backspace') removeSelected();
+});
+
+/* ---------- Start ---------- */
+applyQuality($('quality').value);
+setMode('translate');
+addPrimitive('knot');
+
+let frameNo = 0;
+renderer.setAnimationLoop(() => {
+  controls.update();
+  boxHelper?.update();
+  renderer.render(scene, camera);
+  if (++frameNo % 30 === 0) {
+    const info = renderer.info.render;
+    $('stats').textContent = `Triangles: ${info.triangles.toLocaleString('en')} · Draw calls: ${info.calls}`;
+  }
+});
+</script>
+</body>
+</html>
