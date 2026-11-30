@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#07060f">
+<title>نموذج أولي · عالم بعمق</title>
+<style>
+  [hidden]{display:none!important}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:#07060f;overflow:hidden;color:#f4efff;font-family:system-ui,Tahoma,"Segoe UI",sans-serif}
+  #scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  .veil{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 35%,transparent 40%,rgba(7,6,15,.85) 100%)}
+  .ui{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:16px 16px calc(28px + env(safe-area-inset-bottom));pointer-events:none;text-align:center}
+  .ui > *{pointer-events:auto}
+  .eyebrow{font-size:.8rem;letter-spacing:.2em;color:#ffcf6a;margin:0 0 8px;opacity:0;transform:translateY(12px);transition:all .8s ease .9s}
+  h1{font-size:clamp(1.8rem,7vw,3rem);margin:0 0 8px;line-height:1.15;opacity:0;transform:translateY(16px);transition:all .9s ease 1.2s;text-shadow:0 4px 30px rgba(0,0,0,.6)}
+  p.sub{margin:0 0 24px;color:#c9c1e6;font-size:1rem;max-width:30ch;opacity:0;transition:opacity .9s ease 1.6s}
+  button{font:inherit;font-weight:700;color:#1a1200;background:#ffcf6a;border:none;border-radius:999px;padding:14px 36px;min-height:48px;min-width:44px;cursor:pointer;box-shadow:0 10px 40px rgba(255,207,106,.35);opacity:0;transition:opacity .9s ease 2s,transform .2s}
+  button:active{transform:scale(.97)}
+  .ready .eyebrow,.ready h1,.ready p.sub,.ready button{opacity:1;transform:none}
+  .ready p.sub{opacity:1}
+  .hint{position:fixed;top:calc(16px + env(safe-area-inset-top));inset-inline:16px;text-align:center;font-size:.8rem;color:#b9b0d6;opacity:0;transition:opacity 1s ease 2.4s;pointer-events:none}
+  .ready .hint{opacity:.85}
+  .leave .ui,.leave .hint{opacity:0;transition:opacity .5s}
+  .leave h1{transform:translateY(-10px)}
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="veil"></div>
+<div class="hint">حرّك الجهاز أو اسحب الشاشة لترى العمق</div>
+<main class="ui" id="ui">
+  <p class="eyebrow">مرحباً بك في البعد الثالث</p>
+  <h1>عالم بعمق</h1>
+  <p class="sub">كل شيء هنا له طول وعرض وعمق. ابدأ من الداخل.</p>
+  <button id="enter">ادخل</button>
+</main>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const canvas = document.getElementById('scene');
+const body = document.body;
+
+/* ---------- Renderer & scene ---------- */
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+renderer.setClearColor(0x07060f, 1);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x07060f, 9, 22);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+const CAM_BASE = new THREE.Vector3(0, 0.4, 7.5);
+camera.position.copy(CAM_BASE);
+
+/* ---------- Lights: warm key, violet rim, soft fill ---------- */
+const key = new THREE.DirectionalLight(0xffe2b0, 2.4);
+key.position.set(3, 5, 4);
+scene.add(key);
+const rim = new THREE.DirectionalLight(0x8f7bff, 2.2);
+rim.position.set(-4, 2, -3);
+scene.add(rim);
+scene.add(new THREE.HemisphereLight(0xcab8ff, 0x1a1030, 0.4));
+
+/* ---------- Hero object: a faceted crystal core with an orbiting shell ---------- */
+const hero = new THREE.Group();
+scene.add(hero);
+
+const core = new THREE.Mesh(
+  new THREE.IcosahedronGeometry(1.25, 5),
+  new THREE.MeshPhysicalMaterial({
+    color: 0xffb865,
+    metalness: 0.9,
+    roughness: 0.18,
+    clearcoat: 1,
+    clearcoatRoughness: 0.08,
+    iridescence: 0.6,
+    iridescenceIOR: 1.6,
+    iridescenceThicknessRange: [200, 500],
+  })
+);
+hero.add(core);
+
+const shellMat = new THREE.MeshPhysicalMaterial({
+  color: 0x9b8cff,
+  metalness: 0.2,
+  roughness: 0.4,
+  transparent: true,
+  opacity: 0.35,
+  depthWrite: false,
+  side: THREE.DoubleSide,
+});
+const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(1.9, 2), shellMat);
+hero.add(shell);
+
+// Orbiting satellites give the scene depth at different distances.
+const satGeo = new THREE.SphereGeometry(0.12, 48, 32);
+const satMat = new THREE.MeshPhysicalMaterial({ color: 0xffe6b8, metalness: 1, roughness: 0.15, clearcoat: 1 });
+const sats = [];
+for (let i = 0; i < 9; i++) {
+  const s = new THREE.Mesh(satGeo, satMat);
+  s.userData = { r: 2.6 + (i % 3) * 0.55, speed: 0.25 + (i % 4) * 0.12, phase: (i / 9) * Math.PI * 2, tilt: (i % 3 - 1) * 0.6 };
+  scene.add(s);
+  sats.push(s);
+}
+
+// Floor of particles at different depths so the space reads as 3D.
+const starCount = 700;
+const starPos = new Float32Array(starCount * 3);
+for (let i = 0; i < starCount; i++) {
+  starPos[i * 3 + 0] = (Math.random() - 0.5) * 30;
+  starPos[i * 3 + 1] = (Math.random() - 0.5) * 18;
+  starPos[i * 3 + 2] = (Math.random() - 0.5) * 30 - 4;
+}
+const starGeo = new THREE.BufferGeometry();
+starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xcab8ff, size: 0.04, sizeAttenuation: true, transparent: true, opacity: 0.7 }));
+scene.add(stars);
+
+/* ---------- Sizing ---------- */
+function resize() {
+  const w = window.innerWidth, h = window.innerHeight;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  // Keep the hero fully visible on narrow phone screens.
+  camera.fov = w / h < 0.7 ? 68 : 50;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize();
+
+/* ---------- Intro: the crystal pops out of the flat screen toward the viewer ---------- */
+const INTRO_MS = 2600;
+const t0 = performance.now();
+const easeOutBack = (x) => { const c1 = 1.4, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3);
+
+function setIntro(now) {
+  const p = Math.min((now - t0) / INTRO_MS, 1);
+  // Starts flat and edge-on (like a sheet of paper), then turns and swells into full 3D.
+  const turn = easeOutCubic(p);
+  hero.rotation.set(0.25 * (1 - turn), -Math.PI * 1.25 * (1 - turn), 0);
+  const s = 0.001 + easeOutBack(p) * 1;
+  hero.scale.set(s, s, s * (0.2 + 0.8 * turn));
+  hero.position.z = -6 * (1 - turn);
+  return p;
+}
+
+// Runs the intro while it is active; afterwards the hero keeps its own rotation (user drag).
+function p_intro(now) {
+  if (now - t0 >= INTRO_MS) return 1;
+  return setIntro(now);
+}
+
+/* ---------- Parallax: pointer, touch drag, device tilt ---------- */
+const target = { x: 0, y: 0 };
+const look = { x: 0, y: 0 };
+let spin = { x: 0, y: 0 };
+let dragging = null;
+
+window.addEventListener('pointermove', (e) => {
+  target.x = (e.clientX / window.innerWidth - 0.5) * 2;
+  target.y = (e.clientY / window.innerHeight - 0.5) * 2;
+  if (dragging) {
+    spin.y += (e.clientX - dragging.x) * 0.008;
+    spin.x += (e.clientY - dragging.y) * 0.008;
+    dragging = { x: e.clientX, y: e.clientY };
+  }
+});
+canvas.addEventListener('pointerdown', (e) => { dragging = { x: e.clientX, y: e.clientY }; });
+window.addEventListener('pointerup', () => { dragging = null; });
+
+// Device tilt on phones (iOS needs permission on first tap).
+function onTilt(e) {
+  if (e.gamma == null) return;
+  target.x = Math.max(-1, Math.min(1, e.gamma / 30));
+  target.y = Math.max(-1, Math.min(1, (e.beta - 45) / 30));
+}
+window.addEventListener('deviceorientation', onTilt);
+if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+  const askTilt = () => {
+    DeviceOrientationEvent.requestPermission().then((s) => { if (s === 'granted') window.addEventListener('deviceorientation', onTilt); }).catch(() => {});
+    window.removeEventListener('pointerdown', askTilt);
+  };
+  window.addEventListener('pointerdown', askTilt);
+}
+
+/* ---------- Enter: fly the camera into the world and hide the UI ---------- */
+let entering = 0;
+document.getElementById('enter').addEventListener('click', () => {
+  body.classList.add('leave');
+  entering = performance.now();
+});
+
+/* ---------- Animation loop ---------- */
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const now = performance.now();
+  const p = p_intro(now);
+  if (p >= 1) body.classList.add('ready');
+
+  const t = clock.getElapsedTime();
+
+  // User drag spins the whole hero; the value decays back to rest.
+  hero.rotation.x += spin.x * 0.5;
+  hero.rotation.y += spin.y * 0.5;
+  spin.x *= 0.92;
+  spin.y *= 0.92;
+
+  // Idle motion on the core and the outer shell
+  core.rotation.y += 0.0025;
+  core.rotation.x = Math.sin(t * 0.3) * 0.08;
+  shell.rotation.y -= 0.0015;
+  shell.rotation.x += 0.0008;
+
+  // Satellites orbit in tilted rings
+  for (const s of sats) {
+    const { r, speed, phase, tilt } = s.userData;
+    const a = t * speed + phase;
+    s.position.set(Math.cos(a) * r, Math.sin(a) * r * Math.cos(tilt), Math.sin(a) * r * Math.sin(tilt));
+  }
+
+  // Camera parallax, smoothed; zoom in slightly when entering
+  look.x += (target.x - look.x) * 0.06;
+  look.y += (target.y - look.y) * 0.06;
+  const zoom = entering ? Math.min((now - entering) / 1200, 1) : 0;
+  camera.position.set(
+    CAM_BASE.x + look.x * 0.9,
+    CAM_BASE.y - look.y * 0.5,
+    CAM_BASE.z - zoom * 4.5
+  );
+  camera.lookAt(0, 0, 0);
+
+  stars.rotation.y = t * 0.01;
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
