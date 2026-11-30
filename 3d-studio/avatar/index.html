@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#f6e9dc">
-<title>صنّع شكلك</title>
+<title>صنّع كائنك</title>
 <style>
   [hidden]{display:none!important}
   *{box-sizing:border-box}
@@ -12,15 +12,15 @@
   body{background:#f6e9dc;color:#3b2a1f;font-family:system-ui,Tahoma,"Segoe UI",sans-serif;overflow:hidden}
   .screen{position:fixed;inset:0;display:flex;flex-direction:column}
 
-  /* Screen 1: picker */
+  /* Screen 1: choose a creature */
   #pick{align-items:center;justify-content:center;padding:24px 16px;gap:18px;text-align:center}
   #pick h1{font-size:clamp(1.6rem,6vw,2.2rem);margin:0;font-weight:700}
   #pick p{margin:0;color:#8a6a55}
   .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:min(640px,100%)}
-  .card{background:#fffaf4;border:none;border-radius:22%;aspect-ratio:1/1.05;padding:12px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font:inherit;color:inherit;min-height:44px;transition:transform .2s}
+  .card{background:#fffaf4;border:none;border-radius:22%;aspect-ratio:1/1.05;padding:12px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font:inherit;color:inherit;min-height:44px;transition:transform .2s}
   .card:hover{transform:translateY(-3px)}
   .card:active{transform:scale(.98)}
-  .card .emo{font-size:clamp(2.2rem,8vw,3rem);line-height:1}
+  .card .dot{width:54px;height:54px;border-radius:14px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.12)}
   .card b{font-size:1rem}
   .card small{color:#8a6a55;font-size:.76rem}
   .card:focus-visible{outline:3px solid #d97757;outline-offset:3px}
@@ -34,14 +34,11 @@
   .pill:active{transform:scale(.97)}
   #stage{flex:0 0 46%;min-height:220px;position:relative}
   .tile{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);height:86%;aspect-ratio:1/1;max-width:92%;border-radius:22%;background:#e9b99a}
-  #avatar{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+  #creature{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
   .tip{position:absolute;bottom:6px;inset-inline:0;text-align:center;font-size:.78rem;color:#9a7b66;pointer-events:none}
   .panel{flex:1;overflow:auto;background:#fffaf4;border-radius:32px 32px 0 0;padding:18px 16px 40px}
   .sec{margin-bottom:20px}
   .sec h3{font-size:.92rem;margin:0 0 10px;font-weight:600;color:#6b4d3a}
-  .chips{display:flex;flex-wrap:wrap;gap:8px}
-  .chip{font:inherit;font-size:.9rem;border:none;background:#f3e6d8;border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;color:#3b2a1f}
-  .chip[aria-pressed="true"]{background:#d97757;color:#fff}
   .swatches{display:flex;flex-wrap:wrap;gap:10px}
   .sw{width:40px;height:40px;border-radius:30%;border:none;cursor:pointer;padding:0;min-width:40px}
   .sw[aria-pressed="true"]{outline:3px solid #3b2a1f;outline-offset:2px}
@@ -70,41 +67,36 @@
 <body>
 
 <section id="pick" class="screen" aria-labelledby="pickTitle">
-  <h1 id="pickTitle">اختار شكلك</h1>
-  <p>بعدها تقدر تغيّر أي ملامح تحبها</p>
+  <h1 id="pickTitle">اختار كائنك</h1>
+  <p>بعدها تقدر تغيّر شكله وألوانه</p>
   <div class="cards">
-    <button class="card" data-gender="male"><span class="emo">👦</span><b>ولد</b><small>شعر قصير</small></button>
-    <button class="card" data-gender="female"><span class="emo">👧</span><b>بنت</b><small>شعر طويل</small></button>
-    <button class="card" data-gender="other"><span class="emo">🧑</span><b>أخرى</b><small>شكل محايد</small></button>
+    <button class="card" data-preset="classic"><span class="dot" style="background:#d97757"></span><b>برتقالي</b><small>الكلاسيكي</small></button>
+    <button class="card" data-preset="soft"><span class="dot" style="background:#f2b8a0"></span><b>وردي</b><small>عيون كبيرة</small></button>
+    <button class="card" data-preset="tall"><span class="dot" style="background:#8fa98d"></span><b>أخضر</b><small>أرجل طويلة</small></button>
   </div>
 </section>
 
 <section id="editor" class="screen" hidden aria-labelledby="editorTitle">
   <div class="top">
-    <button class="pill" id="back" aria-label="رجوع لاختيار الشكل">‹ رجوع</button>
-    <h2 id="editorTitle">شكلك</h2>
+    <button class="pill" id="back" aria-label="رجوع لاختيار الكائن">‹ رجوع</button>
+    <h2 id="editorTitle">كائنك</h2>
     <button class="pill primary" id="done">تم</button>
   </div>
   <div id="stage">
     <div class="tile" aria-hidden="true"></div>
-    <canvas id="avatar" aria-label="أفاتار ثلاثي الأبعاد"></canvas>
-    <div class="tip">اسحب لتدوير الشكل</div>
+    <canvas id="creature" aria-label="كائن ثلاثي الأبعاد"></canvas>
+    <div class="tip">اسحب لتدوير الكائن</div>
   </div>
   <div class="panel">
-    <div class="sec"><h3>لون البشرة</h3><div class="swatches" id="skinSw"></div></div>
-    <div class="sec">
-      <h3>الشعر</h3>
-      <div class="chips" id="hairStyles"></div>
-      <div class="swatches" id="hairSw" style="margin-top:10px"></div>
-    </div>
-    <div class="sec"><h3>الملابس</h3><div class="swatches" id="outfitSw"></div></div>
+    <div class="sec"><h3>لون الجسم</h3><div class="swatches" id="bodySw"></div></div>
+    <div class="sec"><h3>الشكل</h3><div id="shapeSliders"></div></div>
+    <div class="sec"><h3>العيون</h3><div id="eyeSliders"></div></div>
     <div class="sec">
       <h3>الوجه</h3>
-      <div id="sliders"></div>
+      <label class="toggle"><input type="checkbox" id="smile"> ابتسامة</label>
       <label class="toggle"><input type="checkbox" id="blush"> خدود وردية</label>
-      <label class="toggle"><input type="checkbox" id="lashes"> رموش</label>
+      <div class="swatches" id="mouthSw" style="margin-top:6px"></div>
     </div>
-    <div class="sec"><h3>لون الشفاه</h3><div class="swatches" id="lipSw"></div></div>
   </div>
 </section>
 
@@ -114,56 +106,49 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-/* ---------- Options: flat, warm, Claude-like palette ---------- */
-const SKINS = ['#fbe3cf', '#f2c6a3', '#e0a47c', '#c0825a', '#8f5c3d', '#5e3b29'];
-const HAIR_COLORS = ['#2b1d14', '#5a3825', '#b5703e', '#e3b75e', '#2f2f3d', '#b4553a'];
-const OUTFITS = ['#d97757', '#e9a77c', '#8fa98d', '#6f8fb8', '#b99ad0', '#3f3a36'];
-const LIPS = ['#b5554a', '#d9776b', '#c8546a', '#8a4b3c'];
-const HAIR_STYLES = [
-  { id: 'none', label: 'بدون شعر' },
-  { id: 'short', label: 'قصير' },
-  { id: 'spiky', label: 'مرفوع' },
-  { id: 'long', label: 'طويل' },
-  { id: 'bun', label: 'كعكة' },
+/* ---------- Options ---------- */
+const BODY_COLORS = ['#d97757', '#f2b8a0', '#8fa98d', '#6f8fb8', '#b99ad0', '#e9c46a'];
+const MOUTH_COLORS = ['#3b2a1f', '#8a3b2a', '#b5554a', '#c8546a'];
+
+const SHAPE_SLIDERS = [
+  { key: 'bodyW', label: 'عرض الجسم', min: 0.7, max: 1.4, step: 0.01 },
+  { key: 'bodyH', label: 'ارتفاع الجسم', min: 0.7, max: 1.3, step: 0.01 },
+  { key: 'legLen', label: 'طول الأرجل', min: 0.5, max: 1.6, step: 0.01 },
+  { key: 'armLen', label: 'طول الأذرع', min: 0.4, max: 1.6, step: 0.01 },
 ];
-const SLIDERS = [
-  { key: 'headW', label: 'عرض الوجه', min: 0.8, max: 1.2, step: 0.01 },
-  { key: 'headH', label: 'طول الوجه', min: 0.85, max: 1.2, step: 0.01 },
-  { key: 'eyeSize', label: 'حجم العين', min: 0.2, max: 1, step: 0.01 },
-  { key: 'eyeSpacing', label: 'المسافة بين العينين', min: 0.22, max: 0.42, step: 0.01 },
-  { key: 'browTilt', label: 'ميلان الحاجب', min: -0.1, max: 0.6, step: 0.01 },
-  { key: 'browThick', label: 'سمك الحاجب', min: 0.5, max: 2, step: 0.01 },
-  { key: 'mouthW', label: 'عرض الفم', min: 0.5, max: 1.5, step: 0.01 },
-  { key: 'smile', label: 'قوة الابتسامة', min: 0.3, max: 1.3, step: 0.01 },
-  { key: 'bodyW', label: 'عرض الكتفين', min: 0.9, max: 1.5, step: 0.01 },
+const EYE_SLIDERS = [
+  { key: 'eyeSize', label: 'حجم العين', min: 0.5, max: 1.6, step: 0.01 },
+  { key: 'eyeSpacing', label: 'المسافة بين العينين', min: 0.2, max: 0.5, step: 0.01 },
+  { key: 'mouthW', label: 'عرض الابتسامة', min: 0.5, max: 1.5, step: 0.01 },
 ];
 
+// Three starting creatures; everything can be changed afterwards.
 const PRESETS = {
-  male:   { hair: 'spiky', hairColor: '#2b1d14', outfit: '#6f8fb8', skin: '#f2c6a3', headW: 1.0, headH: 1.0, bodyW: 1.2, eyeSize: 0.4, eyeSpacing: 0.3, browTilt: 0.3, browThick: 1.3, mouthW: 0.9, smile: 0.8, blush: false, lashes: false, lip: '#b5554a' },
-  female: { hair: 'long',  hairColor: '#5a3825', outfit: '#d97757', skin: '#fbe3cf', headW: 0.95, headH: 1.02, bodyW: 1.0, eyeSize: 0.6, eyeSpacing: 0.29, browTilt: 0.15, browThick: 0.8, mouthW: 1.0, smile: 0.9, blush: true, lashes: true, lip: '#d9776b' },
-  other:  { hair: 'bun',   hairColor: '#2f2f3d', outfit: '#8fa98d', skin: '#e0a47c', headW: 1.0, headH: 1.0, bodyW: 1.1, eyeSize: 0.5, eyeSpacing: 0.3, browTilt: 0.2, browThick: 1.0, mouthW: 0.9, smile: 0.85, blush: true, lashes: false, lip: '#c8546a' },
+  classic: { bodyColor: '#d97757', bodyW: 1.0, bodyH: 1.0, legLen: 1.0, armLen: 1.0, eyeSize: 1.0, eyeSpacing: 0.3, mouthW: 1.0, smile: false, blush: false, mouth: '#3b2a1f' },
+  soft:    { bodyColor: '#f2b8a0', bodyW: 1.12, bodyH: 0.95, legLen: 0.9, armLen: 1.1, eyeSize: 1.35, eyeSpacing: 0.36, mouthW: 1.0, smile: true, blush: true, mouth: '#8a3b2a' },
+  tall:    { bodyColor: '#8fa98d', bodyW: 0.9, bodyH: 1.1, legLen: 1.35, armLen: 0.8, eyeSize: 0.8, eyeSpacing: 0.26, mouthW: 0.9, smile: false, blush: false, mouth: '#3b2a1f' },
 };
 
 let state = null;
 
-/* ---------- Renderer: flat, even light ---------- */
-const canvas = document.getElementById('avatar');
+/* ---------- Renderer ---------- */
+const canvas = document.getElementById('creature');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.setClearColor(0x000000, 0);
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
-camera.position.set(0, 0.6, 9);
-camera.lookAt(0, 0.2, 0);
+camera.position.set(0, 0.2, 6.4);
+camera.lookAt(0, -0.05, 0);
 
 scene.add(new THREE.HemisphereLight(0xffffff, 0xe8d2bd, 1.6));
 const sun = new THREE.DirectionalLight(0xffffff, 1.1);
 sun.position.set(2, 4, 6);
 scene.add(sun);
 
-const avatar = new THREE.Group();
-scene.add(avatar);
+const creature = new THREE.Group();
+scene.add(creature);
 
 /* ---------- Helpers ---------- */
 let made = [];
@@ -177,87 +162,64 @@ function part(geo, material, pos = [0, 0, 0], scale = [1, 1, 1], rot = [0, 0, 0]
   m.position.set(...pos);
   m.scale.set(...scale);
   m.rotation.set(...rot);
-  avatar.add(m);
+  creature.add(m);
   return m;
 }
-const rbox = (w, h, d, r = 0.2) => new RoundedBoxGeometry(w, h, d, 6, r);
-function clearAvatar() {
-  while (avatar.children.length) avatar.children.pop().geometry?.dispose();
+const rbox = (w, h, d, r = 0.15) => new RoundedBoxGeometry(w, h, d, 6, r);
+function clearCreature() {
+  while (creature.children.length) creature.children.pop().geometry?.dispose();
   made.forEach((m) => m.dispose());
   made = [];
 }
 
-/* ---------- Build: rounded-square forms only ---------- */
+/* ---------- Build: a blocky, non-human creature ---------- */
 function build() {
-  clearAvatar();
+  clearCreature();
   const s = state;
-  const skin = mat(s.skin);
-  const hair = mat(s.hairColor);
-  const outfit = mat(s.outfit);
+  const body = mat(s.bodyColor);
   const ink = mat('#2a1d14');
-  const lip = mat(s.lip);
+  const mouthMat = mat(s.mouth);
   const blush = mat('#f29c86', { transparent: true, opacity: 0.55 });
 
-  const hw = s.headW, hh = s.headH;
-  const HY = 1.1; // head centre
+  const BW = 1.5 * s.bodyW, BH = 1.1 * s.bodyH, BD = 1.0;
 
-  // Body: one rounded-square torso and two rounded-square arms
-  part(rbox(1.25 * s.bodyW, 1.0, 0.9, 0.28), outfit, [0, -0.45, 0]);
+  // Body: one wide rounded block
+  part(rbox(BW, BH, BD, 0.22), body, [0, 0, 0]);
+
+  // Arms: short stubs on both sides
   for (const side of [-1, 1]) {
-    part(rbox(0.3, 0.85, 0.3, 0.13), outfit, [side * 0.84 * s.bodyW, -0.42, 0]);
+    part(rbox(0.3 * s.armLen, 0.3, 0.3, 0.12), body, [side * (BW / 2 + 0.1), -0.05, 0]);
   }
 
-  // Neck and head: rounded squares
-  part(rbox(0.45, 0.4, 0.45, 0.12), skin, [0, 0.15, 0]);
-  part(rbox(1.7 * hw, 1.7 * hh, 1.5, 0.42), skin, [0, HY, 0]);
+  // Legs: four short blocks under the body
+  for (const x of [-0.5, -0.17, 0.17, 0.5]) {
+    const legH = 0.4 * s.legLen;
+    part(rbox(0.2, legH, 0.26, 0.08), body, [x * s.bodyW, -BH / 2 - legH / 2 + 0.05, 0]);
+  }
 
-  // Eyes: small rounded squares
-  const eyeW = 0.12 + s.eyeSize * 0.08;
+  // Eyes: two tall rounded slits, the signature feature
+  const eyeW = 0.14 * s.eyeSize;
+  const eyeH = 0.42 * s.eyeSize;
   for (const side of [-1, 1]) {
-    const ex = side * s.eyeSpacing;
-    part(rbox(eyeW, eyeW * 1.4, 0.06, eyeW * 0.4), ink, [ex, HY + 0.08, 0.76]);
-    if (s.lashes) part(rbox(eyeW * 1.2, 0.04, 0.05, 0.02), ink, [ex, HY + 0.02 + eyeW * 0.9, 0.78], [1, 1, 1], [0, 0, side * s.browTilt * 0.5]);
-    // Brows: short flat bars, inner end lower
-    part(rbox(0.26, 0.05 * s.browThick, 0.05, 0.02), ink, [ex, HY + 0.3, 0.78], [1, 1, 1], [0, 0, side * s.browTilt]);
+    part(rbox(eyeW, eyeH, 0.06, eyeW * 0.4), ink, [side * s.eyeSpacing, 0.1, BD / 2 + 0.01]);
   }
 
-  // Smile: a simple arc
-  const cx = 0, cy = HY - 0.22, cz = 0.78, r = 0.2 * s.mouthW;
-  const pts = [];
-  for (let i = 0; i <= 24; i++) {
-    const a = Math.PI * (1.15 + 0.7 * (i / 24));
-    pts.push(new THREE.Vector3(cx + r * Math.cos(a), cy + r * Math.sin(a) * s.smile, cz));
+  // Optional smile: a small arc under the eyes
+  if (s.smile) {
+    const r = 0.14 * s.mouthW;
+    const pts = [];
+    for (let i = 0; i <= 24; i++) {
+      const a = Math.PI * (1.15 + 0.7 * (i / 24));
+      pts.push(new THREE.Vector3(r * Math.cos(a), -0.2 + r * Math.sin(a) * 0.9, BD / 2 + 0.02));
+    }
+    part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.03, 12, false), mouthMat);
   }
-  part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.03, 12, false), lip);
 
-  // Blush: flat rounded squares on the cheeks
+  // Optional blush: flat rounded squares on the body front
   if (s.blush) {
     for (const side of [-1, 1]) {
-      part(rbox(0.22, 0.14, 0.03, 0.06), blush, [side * 0.52, HY - 0.08, 0.77]);
+      part(rbox(0.2, 0.12, 0.03, 0.05), blush, [side * 0.5, -0.12, BD / 2 + 0.01]);
     }
-  }
-
-  // Hair: rounded bands and blocks that follow the head's square shape
-  const band = (y, w = 1.8 * hw, d = 1.56, h = 0.52) => part(rbox(w, h, d, 0.22), hair, [0, HY + y, -0.02]);
-  switch (s.hair) {
-    case 'short':
-      band(0.82 * hh);
-      break;
-    case 'spiky':
-      band(0.82 * hh);
-      for (const x of [-0.45, 0, 0.45]) part(rbox(0.3, 0.42, 0.3, 0.1), hair, [x * hw, HY + 1.2 * hh, -0.05], [1, 1, 1], [0, 0, -x * 0.25]);
-      break;
-    case 'long':
-      band(0.82 * hh);
-      part(rbox(1.8 * hw, 1.9, 0.45, 0.22), hair, [0, HY - 0.3, -0.6]);
-      for (const side of [-1, 1]) part(rbox(0.22, 1.2, 0.3, 0.1), hair, [side * 0.88 * hw, HY - 0.2, 0.05]);
-      break;
-    case 'bun':
-      band(0.82 * hh);
-      part(rbox(0.5, 0.5, 0.5, 0.2), hair, [0, HY + 1.12 * hh, -0.2]);
-      break;
-    default:
-      break;
   }
 }
 
@@ -284,8 +246,8 @@ canvas.addEventListener('pointerup', () => { drag = null; });
 
 renderer.setAnimationLoop(() => {
   idle += 0.004;
-  avatar.rotation.y = Math.sin(idle) * 0.2 + spin;
-  avatar.position.y = -0.3; // sit the figure in the middle of the tile
+  creature.rotation.y = Math.sin(idle) * 0.2 + spin;
+  creature.position.y = Math.sin(idle * 2) * 0.03;
   renderer.render(scene, camera);
 });
 
@@ -318,26 +280,9 @@ function swatchRow(container, values, getValue, setValue, label) {
   }
 }
 
-function renderControls() {
-  swatchRow($('skinSw'), SKINS, () => state.skin, (v) => (state.skin = v), 'لون البشرة');
-  swatchRow($('hairSw'), HAIR_COLORS, () => state.hairColor, (v) => (state.hairColor = v), 'لون الشعر');
-  swatchRow($('outfitSw'), OUTFITS, () => state.outfit, (v) => (state.outfit = v), 'لون الملابس');
-  swatchRow($('lipSw'), LIPS, () => state.lip, (v) => (state.lip = v), 'لون الشفاه');
-
-  const hs = $('hairStyles');
-  hs.innerHTML = '';
-  for (const h of HAIR_STYLES) {
-    const b = document.createElement('button');
-    b.className = 'chip';
-    b.textContent = h.label;
-    b.setAttribute('aria-pressed', String(state.hair === h.id));
-    b.addEventListener('click', () => { state.hair = h.id; build(); renderControls(); });
-    hs.append(b);
-  }
-
-  const box = $('sliders');
-  box.innerHTML = '';
-  for (const sl of SLIDERS) {
+function sliderBlock(container, defs) {
+  container.innerHTML = '';
+  for (const sl of defs) {
     const row = document.createElement('label');
     row.className = 'slider';
     row.innerHTML = `<span>${sl.label}</span><input type="range" min="${sl.min}" max="${sl.max}" step="${sl.step}" value="${state[sl.key]}">`;
@@ -345,20 +290,25 @@ function renderControls() {
       state[sl.key] = +e.target.value;
       build();
     });
-    box.append(row);
+    container.append(row);
   }
-
-  $('blush').checked = state.blush;
-  $('lashes').checked = state.lashes;
 }
 
-$('blush').addEventListener('change', (e) => { state.blush = e.target.checked; build(); });
-$('lashes').addEventListener('change', (e) => { state.lashes = e.target.checked; build(); });
+function renderControls() {
+  swatchRow($('bodySw'), BODY_COLORS, () => state.bodyColor, (v) => (state.bodyColor = v), 'لون الجسم');
+  swatchRow($('mouthSw'), MOUTH_COLORS, () => state.mouth, (v) => (state.mouth = v), 'لون الابتسامة');
+  sliderBlock($('shapeSliders'), SHAPE_SLIDERS);
+  sliderBlock($('eyeSliders'), EYE_SLIDERS);
+  $('smile').checked = state.smile;
+  $('blush').checked = state.blush;
+}
 
-document.querySelectorAll('[data-gender]').forEach((b) => {
+$('smile').addEventListener('change', (e) => { state.smile = e.target.checked; build(); });
+$('blush').addEventListener('change', (e) => { state.blush = e.target.checked; build(); });
+
+document.querySelectorAll('[data-preset]').forEach((b) => {
   b.addEventListener('click', () => {
-    const g = b.dataset.gender;
-    state = { gender: g, ...structuredClone(PRESETS[g]) };
+    state = structuredClone(PRESETS[b.dataset.preset]);
     pick.hidden = true;
     editor.hidden = false;
     renderControls();
@@ -368,7 +318,7 @@ document.querySelectorAll('[data-gender]').forEach((b) => {
 });
 
 $('back').addEventListener('click', () => { editor.hidden = true; pick.hidden = false; });
-$('done').addEventListener('click', () => showToast('تم حفظ شكلك ✨'));
+$('done').addEventListener('click', () => showToast('تم حفظ كائنك ✨'));
 </script>
 </body>
 </html>
